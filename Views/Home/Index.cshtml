@@ -385,17 +385,6 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" integrity="sha512-Evv84Mr4kqVGRNSgIGL/F/aIDqQb7xQ2vcrdIwxfjThSH8CSR7PBEakCr51Ck+w+/U6swU2Im1vVX0SVk9ABhg==" crossorigin="anonymous" referrerpolicy="no-referrer" />
 <body>
 
-    <!-- Navbar -->
-    @*  <nav class="navbar" id="NavbarData" hidden>
-    <img src="~/Image/CompanyLogo.png" style="height:100px;width:100px;display:flex;justify-content:left"/>
-    <ul>
-    <li><a href="#home">Home</a></li>
-    <li><a href="#ServiceContainer">About Us</a></li>
-    <li><a href="#contact">Contact</a></li>
-    <li><a href="#testimonials">Testimonials</a></li>
-    </ul>
-    </nav>
-    <div> *@
     <nav class="navbar" id="NavbarData">
         <div class="logo-container">
             <img src="~/Image/CompanyLogo.png" alt="Company Logo" />
@@ -632,12 +621,8 @@
 
 
     <script>
-        // Door opening animation
         window.addEventListener('load', () => {
-            // const leftDoor = document.querySelector('.left-door');
-            // const rightDoor = document.querySelector('.right-door');
-            // leftDoor.style.transform = 'scaleX(0)';
-            // rightDoor.style.transform = 'scaleX(0)';
+           
 
             document.querySelectorAll('.letter-drop').forEach((el) => {
                 el.innerHTML = el.textContent
@@ -664,27 +649,6 @@
 
 
         }, 100);
-
-
-        // setTimeout(function () {
-        //     const laptopImg = document.getElementById('laptopImg');
-        //     laptopImg.hidden = false;
-        //     //$('.door-container')[0].remove();
-        // },100);
-
-        // setTimeout(function () {
-        //     const Content = document.getElementById('ComapanyNameTxt');
-        //     Content.hidden = false;
-        // }, 100);
-
-        // setTimeout(function () {
-        //     const ContentData = document.getElementsByClassName('ContentSection');
-        //     for (let i = 0; i < ContentData.length; i++) {
-        //         ContentData[i].hidden = false; // Makes the element visible
-        //     }
-
-        // }, 100);
-
 
     </script>
 </body>
