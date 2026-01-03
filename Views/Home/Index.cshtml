@@ -1403,16 +1403,16 @@
                 </div>
             </div>
 
-            <div class="contact-form">
-                <input type="text" placeholder="Your Name" required>
-                <input type="email" placeholder="Your Email" required>
-                <input type="tel" placeholder="Your Phone (Optional)">
-                <textarea placeholder="Tell us about your project..." rows="4"></textarea>
+            <form class="contact-form" asp-action="Contact" asp-controller="Home" method="post">
+                <input type="text" name="Name" placeholder="Your Name" required>
+                <input type="email" name="Email" placeholder="Your Email" required>
+                <input type="tel" name="Phone" placeholder="Your Phone (Optional)">
+                <textarea name="Message" placeholder="Tell us about your project..." rows="4"></textarea>
                 <button type="submit">Send Message</button>
-            </div>
+            </form>
         </div>
         <div class="footer-bottom">
-            <p>&copy; 2024 CodeMind Software Solutions. All rights reserved.</p>
+            <p>&copy; @DateTime.Now.Year CodeMind Software Solutions. All rights reserved.</p>
         </div>
     </footer>
 

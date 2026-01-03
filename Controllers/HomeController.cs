@@ -1,21 +1,48 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using System.Diagnostics;
 using Website.Models;
+using System.Text.Json;
+using System.Text;
 
 namespace Website.Controllers
 {
     public class HomeController : Controller
     {
         private readonly ILogger<HomeController> _logger;
+        private readonly string _contactDataPath;
 
         public HomeController(ILogger<HomeController> logger)
         {
             _logger = logger;
+            // Store contacts.json in wwwroot
+            _contactDataPath = Path.Combine("wwwroot", "contacts.json");
         }
 
         public IActionResult Index()
         {
             return View();
+        }
+
+        [HttpPost]
+        public IActionResult Contact(ContactFormModel model)
+        {
+            if (ModelState.IsValid)
+            {
+                List<ContactFormModel> contacts = new();
+                if (System.IO.File.Exists(_contactDataPath))
+                {
+                    var json = System.IO.File.ReadAllText(_contactDataPath);
+                    if (!string.IsNullOrWhiteSpace(json))
+                    {
+                        contacts = JsonSerializer.Deserialize<List<ContactFormModel>>(json) ?? new();
+                    }
+                }
+                contacts.Add(model);
+                var updatedJson = JsonSerializer.Serialize(contacts, new JsonSerializerOptions { WriteIndented = true });
+                System.IO.File.WriteAllText(_contactDataPath, updatedJson, Encoding.UTF8);
+                ViewBag.Message = "Thank you for contacting us!";
+            }
+            return View("Index", model);
         }
 
         public IActionResult Privacy()
