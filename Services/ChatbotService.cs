@@ -65,17 +65,333 @@ namespace Website.Services
 
     public class AIThought
     {
-        public string UserGoal          { get; set; } = "";
+        public string UserGoal           { get; set; } = "";
         // discovery | clarification | solution | pricing | negotiation | closing
-        public string ConversationStage { get; set; } = "discovery";
+        public string ConversationStage  { get; set; } = "discovery";
         // curious | confused | serious | hesitant | price_sensitive | ready
-        public string UserEmotion       { get; set; } = "curious";
-        public bool HasBudgetConcern    { get; set; }
-        public bool WantsMinimalSolution{ get; set; }
-        public bool IsExploring         { get; set; }
-        public bool IsReadyToBuy        { get; set; }
-        public string MissingInfo       { get; set; } = "";
-        public string BestNextAction    { get; set; } = "";
+        public string UserEmotion        { get; set; } = "curious";
+        // first_timer | researcher | decision_maker | price_hunter | enterprise
+        public string UserType           { get; set; } = "first_timer";
+        public bool HasBudgetConcern     { get; set; }
+        public bool WantsMinimalSolution { get; set; }
+        public bool IsComparing          { get; set; }
+        public bool IsSerious            { get; set; }
+        public bool IsExploring          { get; set; }
+        public bool IsReadyToBuy         { get; set; }
+        // low | medium | high
+        public string RiskLevel          { get; set; } = "low";
+        // low | medium | high
+        public string OpportunityLevel   { get; set; } = "medium";
+        public string MissingInfo        { get; set; } = "";
+        public string BestNextAction     { get; set; } = "";
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    //  USER PROFILE
+    // ─────────────────────────────────────────────────────────────────────────
+
+    public class UserProfile
+    {
+        public string BusinessType    { get; set; } = "";
+        // low | medium | high
+        public string BudgetLevel     { get; set; } = "medium";
+        // basic | intermediate | advanced
+        public string TechLevel       { get; set; } = "basic";
+        // cold | warm | hot
+        public string BuyingIntent    { get; set; } = "cold";
+        // exploring | serious | price_hunting | converting
+        public string BehaviorPattern { get; set; } = "exploring";
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    //  CONVERSION STATE
+    // ─────────────────────────────────────────────────────────────────────────
+
+    public class ConversionState
+    {
+        public int  Score     { get; set; }   // 0–100
+        public bool IsHotLead { get; set; }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    //  SALES STRATEGY + PERSONALITY
+    // ─────────────────────────────────────────────────────────────────────────
+
+    public enum SalesStrategy
+    {
+        Educate, Simplify, BuildValue, ReduceScope, Close, ReEngage
+    }
+
+    public enum Personality
+    {
+        Friendly, Consultant, AggressiveSales, Minimalist
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    //  CONVERSATION LOG (learning system)
+    // ─────────────────────────────────────────────────────────────────────────
+
+    public class ConversationLog
+    {
+        public string UserMessage { get; set; } = "";
+        public string BotResponse { get; set; } = "";
+        // success | drop | convert
+        public string Outcome     { get; set; } = "success";
+        public DateTime Timestamp { get; set; } = DateTime.UtcNow;
+        public string Strategy    { get; set; } = "";
+        public int ConversionScore{ get; set; }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    //  PROFILING ENGINE — builds UserProfile from conversation context
+    // ─────────────────────────────────────────────────────────────────────────
+
+    public static class ProfilingEngine
+    {
+        public static UserProfile Build(string msg, SessionContext ctx, List<ConversationTurn>? history)
+        {
+            var p = new UserProfile();
+            string full = ctx.CombinedUserText;
+
+            // Business type
+            p.BusinessType = ctx.KnownIndustries.FirstOrDefault()?.Label ?? "unknown";
+
+            // Budget level
+            bool lowBudget  = Has(full, "cheap", "low budget", "tight budget", "too expensive",
+                                  "affordable", "small budget", "not too much", "less cost", "cheaper");
+            bool highBudget = Has(full, "enterprise", "large", "chain", "national", "premium", "best",
+                                  "full erp", "advanced", "comprehensive");
+            p.BudgetLevel = lowBudget ? "low" : highBudget ? "high" : "medium";
+
+            // Tech level
+            bool techSavvy = Has(full, "api", "integration", "cloud", "saas", "react", "dotnet",
+                                  "flutter", "kotlin", "sql", "database", "backend", "server",
+                                  "microservice", "tech stack", "framework");
+            p.TechLevel = techSavvy ? "advanced" : ctx.TurnCount > 4 ? "intermediate" : "basic";
+
+            // Buying intent
+            bool hotIntent = Has(msg, "let's start", "go ahead", "proceed", "contact", "book",
+                                  "get started", "i'm in", "yes start", "sign up", "reach out");
+            bool warmIntent = Has(full, "how much", "price", "cost", "timeline", "how long",
+                                   "estimate", "quote") && ctx.TurnCount > 1;
+            p.BuyingIntent = hotIntent ? "hot" : warmIntent ? "warm" : "cold";
+
+            // Behavior pattern
+            bool comparing    = Has(full, "compare", "vs", "other company", "alternative",
+                                    "another vendor", "competitor", "better than");
+            bool priceHunting = Has(full, "cheapest", "lowest", "minimum cost", "best price",
+                                    "discount", "offer", "negotiate");
+            p.BehaviorPattern = comparing    ? "comparing"    :
+                                priceHunting ? "price_hunting" :
+                                hotIntent    ? "converting"   :
+                                warmIntent   ? "serious"      : "exploring";
+
+            return p;
+        }
+
+        private static bool Has(string text, params string[] kws) =>
+            kws.Any(k => text.Contains(k, StringComparison.OrdinalIgnoreCase));
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    //  CONVERSION ENGINE — scores lead 0–100 based on signals
+    // ─────────────────────────────────────────────────────────────────────────
+
+    public static class ConversionEngine
+    {
+        public static ConversionState Score(string msg, SessionContext ctx,
+            AIThought thought, UserProfile profile)
+        {
+            int score = 0;
+
+            // Positive signals
+            if (Has(msg, "how much", "price", "cost", "₹", "estimate", "quote", "budget"))
+                score += 15;
+            if (Has(msg, "how long", "timeline", "when", "duration", "weeks", "delivery"))
+                score += 10;
+            if (Has(msg, "ok", "okay", "yes", "sure", "sounds good", "great", "perfect",
+                       "interesting", "makes sense", "nice", "good"))
+                score += 10;
+            if (Has(msg, "let's start", "go ahead", "proceed", "contact", "book a call",
+                       "get started", "i'm in", "sign up", "reach out"))
+                score += 25;
+            if (Has(msg, "feature", "include", "modules", "what else", "what about"))
+                score += 8;
+
+            // Turn count bonus — more engaged = higher intent
+            score += Math.Min(ctx.TurnCount * 3, 20);
+
+            // Business context adds confidence
+            if (ctx.HasBusinessContext)     score += 10;
+            if (ctx.MentionedModules.Count >= 3) score += 5;
+            if (ctx.PriceDiscussed)         score += 5;
+
+            // Budget concern reduces but doesn't kill lead — still engaged
+            if (thought.HasBudgetConcern)   score -= 5;
+
+            // Profile bonuses
+            if (profile.BuyingIntent == "hot")  score += 15;
+            if (profile.BuyingIntent == "warm") score += 8;
+            if (profile.BudgetLevel == "high")  score += 5;
+
+            score = Math.Clamp(score, 0, 100);
+            return new ConversionState { Score = score, IsHotLead = score >= 70 };
+        }
+
+        private static bool Has(string text, params string[] kws) =>
+            kws.Any(k => text.Contains(k, StringComparison.OrdinalIgnoreCase));
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    //  STRATEGY ENGINE — picks the right sales strategy
+    // ─────────────────────────────────────────────────────────────────────────
+
+    public static class StrategyEngine
+    {
+        public static SalesStrategy Decide(AIThought thought, ConversionState conv, UserProfile profile)
+        {
+            if (conv.IsHotLead || thought.IsReadyToBuy)
+                return SalesStrategy.Close;
+
+            if (thought.HasBudgetConcern || thought.WantsMinimalSolution)
+                return SalesStrategy.ReduceScope;
+
+            if (thought.UserEmotion == "hesitant")
+                return SalesStrategy.BuildValue;
+
+            if (thought.IsExploring || conv.Score < 25)
+                return SalesStrategy.Educate;
+
+            if (thought.UserEmotion is "confused" or "price_sensitive")
+                return SalesStrategy.Simplify;
+
+            if (profile.BehaviorPattern == "comparing")
+                return SalesStrategy.BuildValue;
+
+            // Short or disengaged response detection → re-engage
+            if (thought.MissingInfo != "none" && conv.Score < 40)
+                return SalesStrategy.ReEngage;
+
+            return SalesStrategy.BuildValue;
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    //  PERSONALITY ENGINE — picks tone/style based on user profile + emotion
+    // ─────────────────────────────────────────────────────────────────────────
+
+    public static class PersonalityEngine
+    {
+        public static Personality Pick(AIThought thought, UserProfile profile, SalesStrategy strategy)
+        {
+            if (strategy == SalesStrategy.Close && profile.BuyingIntent == "hot")
+                return Personality.AggressiveSales;
+
+            if (thought.HasBudgetConcern || thought.WantsMinimalSolution || profile.BudgetLevel == "low")
+                return Personality.Minimalist;
+
+            if (thought.UserEmotion is "confused" or "hesitant" || thought.IsExploring)
+                return Personality.Friendly;
+
+            if (thought.IsSerious || profile.BehaviorPattern is "serious" or "converting")
+                return Personality.Consultant;
+
+            return Personality.Friendly;
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    //  MULTI-AGENT ROUTER — routes to specialist agent role
+    // ─────────────────────────────────────────────────────────────────────────
+
+    public static class MultiAgentRouter
+    {
+        // ConsultantAgent → business understanding + solution design
+        // SalesAgent      → pricing, objections, closing
+        // SupportAgent    → tech, process, post-delivery queries
+        public static string Route(AIThought thought, Intent intent, ConversionState conv)
+        {
+            // Sales agent handles pricing stage + objections + closing
+            if (thought.ConversationStage is "pricing" or "negotiation" or "closing")
+                return "SalesAgent";
+            if (thought.HasBudgetConcern || thought.WantsMinimalSolution || conv.IsHotLead)
+                return "SalesAgent";
+            if (intent is Intent.PriceInquiry or Intent.ContactInquiry)
+                return "SalesAgent";
+
+            // Support agent handles technical and process questions
+            if (intent is Intent.TechInquiry or Intent.SupportInquiry or Intent.ProcessInquiry)
+                return "SupportAgent";
+
+            // Consultant agent handles everything else
+            return "ConsultantAgent";
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    //  LEARNING ENGINE — in-memory log of outcomes for pattern analysis
+    // ─────────────────────────────────────────────────────────────────────────
+
+    public static class LearningEngine
+    {
+        private static readonly List<ConversationLog> _logs = new();
+        private static readonly object _lock = new();
+
+        public static void Log(string userMsg, string botResponse,
+            SalesStrategy strategy, int convScore)
+        {
+            string outcome = convScore >= 70 ? "convert" :
+                             convScore >= 35 ? "success" : "drop";
+
+            lock (_lock)
+            {
+                _logs.Add(new ConversationLog
+                {
+                    UserMessage     = userMsg,
+                    BotResponse     = botResponse,
+                    Strategy        = strategy.ToString(),
+                    ConversionScore = convScore,
+                    Outcome         = outcome
+                });
+                // Keep last 500 logs in memory
+                if (_logs.Count > 500) _logs.RemoveAt(0);
+            }
+        }
+
+        // Dashboard data — safe snapshot
+        public static AdminDashboardData GetDashboard()
+        {
+            lock (_lock)
+            {
+                var logs = _logs.ToList();
+                return new AdminDashboardData
+                {
+                    TotalConversations  = logs.Count,
+                    ConversionRate      = logs.Count == 0 ? 0 :
+                        Math.Round(logs.Count(l => l.Outcome == "convert") * 100.0 / logs.Count, 1),
+                    DropRate            = logs.Count == 0 ? 0 :
+                        Math.Round(logs.Count(l => l.Outcome == "drop")    * 100.0 / logs.Count, 1),
+                    AvgConversionScore  = logs.Count == 0 ? 0 :
+                        (int)logs.Average(l => l.ConversionScore),
+                    TopStrategy         = logs.GroupBy(l => l.Strategy)
+                                             .OrderByDescending(g => g.Count())
+                                             .FirstOrDefault()?.Key ?? "none",
+                    RecentLogs          = logs.TakeLast(10)
+                                             .Select(l => $"[{l.Outcome.ToUpper()}] {l.Strategy} | score:{l.ConversionScore}")
+                                             .ToList()
+                };
+            }
+        }
+    }
+
+    public class AdminDashboardData
+    {
+        public int    TotalConversations { get; set; }
+        public double ConversionRate     { get; set; }
+        public double DropRate           { get; set; }
+        public int    AvgConversionScore { get; set; }
+        public string TopStrategy        { get; set; } = "";
+        public List<string> RecentLogs   { get; set; } = new();
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -514,15 +830,30 @@ namespace Website.Services
             var msg = raw.ToLowerInvariant();
             var ctx = BuildContext(history, msg);
 
-            // ── THINKING LAYER ───────────────────────────────────────────────
+            // ── LAYER 1: THINKING ENGINE ─────────────────────────────────────
             var thought = Think(msg, ctx);
             ctx.ConversationStage = thought.ConversationStage;
             ctx.UserIntentSummary = thought.UserGoal;
 
-            // ── INTENT CLASSIFICATION (keyword-assisted, not final) ──────────
+            // ── LAYER 2: USER PROFILING ENGINE ───────────────────────────────
+            var profile = ProfilingEngine.Build(msg, ctx, history);
+
+            // ── LAYER 3: CONVERSION ENGINE ───────────────────────────────────
+            var conv = ConversionEngine.Score(msg, ctx, thought, profile);
+
+            // ── LAYER 4: STRATEGY ENGINE ─────────────────────────────────────
+            var strategy = StrategyEngine.Decide(thought, conv, profile);
+
+            // ── LAYER 5: PERSONALITY ENGINE ──────────────────────────────────
+            var personality = PersonalityEngine.Pick(thought, profile, strategy);
+
+            // ── LAYER 6: INTENT CLASSIFICATION (keyword-assisted) ────────────
             var intent = ClassifyIntent(msg, ctx);
 
-            // ── DECISION ENGINE (thought + intent → response type) ───────────
+            // ── LAYER 7: MULTI-AGENT ROUTER ──────────────────────────────────
+            var agent = MultiAgentRouter.Route(thought, intent, conv);
+
+            // ── LAYER 8: DECISION ENGINE (thought + intent → response type) ──
             var responseType = Decide(thought, intent, ctx);
 
             // ── RAW RESPONSE FROM EXISTING HANDLERS ─────────────────────────
@@ -561,8 +892,13 @@ namespace Website.Services
 
             ctx.LastDecision = responseType;
 
-            // ── HUMAN RESPONSE GENERATOR ─────────────────────────────────────
-            return HumanizeResponse(raw2, thought, responseType);
+            // ── LAYER 9: HUMAN RESPONSE GENERATOR ───────────────────────────
+            var finalResponse = HumanizeResponse(raw2, thought, responseType, strategy, personality);
+
+            // ── LAYER 10: LEARNING ENGINE — log for pattern analysis ─────────
+            LearningEngine.Log(userMessage, finalResponse, strategy, conv.Score);
+
+            return finalResponse;
         }
 
         // ─────────────────────────────────────────────────────────────────────
@@ -1645,17 +1981,48 @@ namespace Website.Services
                 t.MissingInfo = "none";
 
             // ─────────────────────────────────────────────────────────────────
-            // 5. BEST NEXT ACTION (decision output)
+            // 5. USER TYPE + ADDITIONAL FLAGS
+            // ─────────────────────────────────────────────────────────────────
+
+            t.IsComparing = Has(full, "compare", "vs", "other company", "competitor",
+                                "alternative", "another vendor", "better than");
+            t.IsSerious   = Has(msg, "serious", "definitely", "we need", "we want", "we are looking",
+                                "planning to", "want to build", "want to start") ||
+                            ctx.TurnCount > 5;
+
+            if (Has(full, "enterprise", "large company", "chain", "national", "100 staff", "500"))
+                t.UserType = "enterprise";
+            else if (t.IsComparing)
+                t.UserType = "researcher";
+            else if (t.IsReadyToBuy)
+                t.UserType = "decision_maker";
+            else if (budgetConcern)
+                t.UserType = "price_hunter";
+            else
+                t.UserType = "first_timer";
+
+            // ─────────────────────────────────────────────────────────────────
+            // 6. RISK + OPPORTUNITY LEVELS
+            // ─────────────────────────────────────────────────────────────────
+
+            t.RiskLevel = budgetConcern && ctx.TurnCount > 6 ? "high" :
+                          hesitant || t.IsComparing            ? "medium" : "low";
+
+            t.OpportunityLevel = t.IsReadyToBuy || t.IsSerious ? "high" :
+                                 ctx.HasBusinessContext         ? "medium" : "low";
+
+            // ─────────────────────────────────────────────────────────────────
+            // 7. BEST NEXT ACTION (decision output)
             // ─────────────────────────────────────────────────────────────────
 
             t.BestNextAction = t.ConversationStage switch
             {
-                "closing"     => "guide to contact / close conversation",
-                "negotiation" => "acknowledge concern, simplify scope, offer phased plan",
-                "pricing"     => t.MissingInfo == "none" ? "give estimate" : "ask one question then estimate",
-                "solution"    => "give concrete insight, offer estimate",
+                "closing"       => "guide to contact / close conversation",
+                "negotiation"   => "acknowledge concern, simplify scope, offer phased plan",
+                "pricing"       => t.MissingInfo == "none" ? "give estimate" : "ask one question then estimate",
+                "solution"      => "give concrete insight, offer estimate",
                 "clarification" => "ask one targeted smart question",
-                _             => "ask what business they run"
+                _               => "ask what business they run"
             };
 
             return t;
@@ -1847,43 +2214,59 @@ namespace Website.Services
         //  HUMAN RESPONSE GENERATOR  (length-aware, style-varied, non-robotic)
         // ─────────────────────────────────────────────────────────────────────
 
-        private string HumanizeResponse(string rawResponse, AIThought thought, string responseType)
+        private string HumanizeResponse(string rawResponse, AIThought thought,
+            string responseType, SalesStrategy strategy, Personality personality)
         {
-            // These types already have natural, first-person openers — don't add filler
+            // These types already have natural, first-person openers
             if (responseType is "greeting" or "farewell" or "thankyou" or "help" or "about"
                              or "negotiation" or "minimal" or "closing" or "reassure")
+            {
+                // For closing/conversion — append a strategy-driven nudge if score is high
+                if (responseType == "closing") return rawResponse;
+                // For negotiation — append re-engage hook based on strategy
+                if (responseType == "negotiation" && strategy == SalesStrategy.ReEngage)
+                    return rawResponse + "\n\nWant me to simplify this further?";
                 return rawResponse;
+            }
 
-            // Pick response style based on emotion
-            string style = PickStyle(thought);
-
-            // Build filler
-            string filler = PickFiller(thought, style);
+            // Build filler based on personality (not just thought)
+            string filler = PickPersonalityFiller(thought, personality, strategy);
 
             if (string.IsNullOrEmpty(filler))
                 return rawResponse;
 
-            // Don't add filler if response already opens conversationally
-            string raw = rawResponse.TrimStart();
+            // Don't add filler if the response already opens naturally
+            string trimmed = rawResponse.TrimStart();
             bool alreadyNatural =
-                raw.StartsWith("Got it",       StringComparison.OrdinalIgnoreCase) ||
-                raw.StartsWith("Alright",      StringComparison.OrdinalIgnoreCase) ||
-                raw.StartsWith("Sure",         StringComparison.OrdinalIgnoreCase) ||
-                raw.StartsWith("Makes sense",  StringComparison.OrdinalIgnoreCase) ||
-                raw.StartsWith("That's",       StringComparison.OrdinalIgnoreCase) ||
-                raw.StartsWith("Here's what",  StringComparison.OrdinalIgnoreCase) ||
-                raw.StartsWith("Based on",     StringComparison.OrdinalIgnoreCase) ||
-                raw.StartsWith("Perfect",      StringComparison.OrdinalIgnoreCase) ||
-                raw.StartsWith("Good ",        StringComparison.OrdinalIgnoreCase) ||
-                raw.StartsWith("Let me",       StringComparison.OrdinalIgnoreCase) ||
-                raw.StartsWith("No worries",   StringComparison.OrdinalIgnoreCase) ||
-                raw.StartsWith("Happy to",     StringComparison.OrdinalIgnoreCase) ||
-                raw.StartsWith("Totally",      StringComparison.OrdinalIgnoreCase) ||
-                raw.StartsWith("Fair ",        StringComparison.OrdinalIgnoreCase);
+                trimmed.StartsWith("Got it",       StringComparison.OrdinalIgnoreCase) ||
+                trimmed.StartsWith("Alright",      StringComparison.OrdinalIgnoreCase) ||
+                trimmed.StartsWith("Sure",         StringComparison.OrdinalIgnoreCase) ||
+                trimmed.StartsWith("Makes sense",  StringComparison.OrdinalIgnoreCase) ||
+                trimmed.StartsWith("That's",       StringComparison.OrdinalIgnoreCase) ||
+                trimmed.StartsWith("Here's what",  StringComparison.OrdinalIgnoreCase) ||
+                trimmed.StartsWith("Based on",     StringComparison.OrdinalIgnoreCase) ||
+                trimmed.StartsWith("Perfect",      StringComparison.OrdinalIgnoreCase) ||
+                trimmed.StartsWith("Good ",        StringComparison.OrdinalIgnoreCase) ||
+                trimmed.StartsWith("Let me",       StringComparison.OrdinalIgnoreCase) ||
+                trimmed.StartsWith("No worries",   StringComparison.OrdinalIgnoreCase) ||
+                trimmed.StartsWith("Happy to",     StringComparison.OrdinalIgnoreCase) ||
+                trimmed.StartsWith("Totally",      StringComparison.OrdinalIgnoreCase) ||
+                trimmed.StartsWith("Fair ",        StringComparison.OrdinalIgnoreCase) ||
+                trimmed.StartsWith("Yeah",         StringComparison.OrdinalIgnoreCase);
 
             if (alreadyNatural) return rawResponse;
 
-            return filler + "\n\n" + rawResponse;
+            // Append strategy-driven closing hook on high-opportunity responses
+            string hook = "";
+            if (thought.OpportunityLevel == "high" && strategy == SalesStrategy.Close
+                && responseType is "price" or "feature" or "timeline")
+                hook = Pick(new[] {
+                    "\n\nWant me to put together a written proposal for this?",
+                    "\n\nShall I walk you through the next step to get started?",
+                    "\n\nThis is ready to move — want to set up a quick call with our team?"
+                });
+
+            return filler + "\n\n" + rawResponse + hook;
         }
 
         private static string PickStyle(AIThought thought)
@@ -1894,73 +2277,43 @@ namespace Website.Services
             return _rng.Next(3) == 0 ? "friendly" : "consultant";
         }
 
-        private static string PickFiller(AIThought thought, string style)
+        private static string PickPersonalityFiller(AIThought thought, Personality personality, SalesStrategy strategy)
         {
-            return (thought.ConversationStage, thought.UserEmotion, style) switch
+            // Strategy-first overrides
+            if (strategy == SalesStrategy.ReduceScope)
+                return Pick(new[] { "Let's keep this simple.", "No need to overbuild.", "Let's keep it lean." });
+            if (strategy == SalesStrategy.ReEngage)
+                return Pick(new[] { "Still with me?", "Let me try a different angle.", "Let's refocus." });
+            if (strategy == SalesStrategy.Close)
+                return Pick(new[] { "Alright —", "Let's make this happen.", "Here's the next step." });
+
+            // Personality-based fillers
+            return personality switch
             {
-                ("closing", _, _) => Pick(new[]
+                Personality.Minimalist => Pick(new[]
                 {
-                    "Sounds like you're ready — let's take the next step.",
-                    "Great to hear.",
-                    "Perfect."
+                    "Quick answer:", "Simply put:", "Short version:"
                 }),
-                ("negotiation", _, _) => Pick(new[]
+                Personality.AggressiveSales => Pick(new[]
                 {
-                    "Totally understand.",
-                    "Fair point.",
-                    "Let's keep this realistic."
+                    "Here's what I'd suggest —",
+                    "Based on everything you've told me…",
+                    "Alright, let's move on this."
                 }),
-                ("pricing", "serious", "direct") => Pick(new[]
-                {
-                    "Alright, based on what you've shared, here's what I'm thinking…",
-                    "Let me put together a breakdown.",
-                    "Here's the investment picture…"
-                }),
-                ("pricing", _, _) => Pick(new[]
-                {
-                    "Good question. Here's a realistic number.",
-                    "Makes sense — let me break this down.",
-                    "Here's where the cost lands…"
-                }),
-                (_, "price_sensitive", _) => Pick(new[]
-                {
-                    "Let's keep this affordable.",
-                    "No need to go big right away.",
-                    "Let's find the right scope for your budget."
-                }),
-                ("solution", _, "consultant") => Pick(new[]
+                Personality.Consultant => Pick(new[]
                 {
                     "Here's what I'm thinking…",
-                    "Based on what you've told me…",
-                    "Let me share what makes sense here."
-                }),
-                ("clarification", _, _) => Pick(new[]
-                {
-                    "Got it.",
-                    "Makes sense.",
-                    "Understood."
-                }),
-                (_, "confused", _) => Pick(new[]
-                {
-                    "No worries — let me make this simple.",
-                    "Let me clear that up.",
-                    "Happy to walk you through this."
-                }),
-                (_, "curious", "friendly") => Pick(new[]
-                {
-                    "Happy to help with that!",
-                    "Great question.",
-                    "Sure — let me explain."
-                }),
-                (_, _, "consultant") => Pick(new[]
-                {
-                    "Here's what I'm thinking…",
-                    "Based on that…",
+                    "Based on what you've shared…",
                     "Let me share my perspective."
+                }),
+                Personality.Friendly => Pick(new[]
+                {
+                    "Got it!", "Happy to help!", "Sure — let me explain."
                 }),
                 _ => ""
             };
         }
+
 
         // ─────────────────────────────────────────────────────────────────────
         //  HELPERS

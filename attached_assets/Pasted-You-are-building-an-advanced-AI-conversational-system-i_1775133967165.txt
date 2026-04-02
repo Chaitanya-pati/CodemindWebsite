@@ -1,0 +1,326 @@
+You are building an advanced AI conversational system in C# that behaves like a human consultant, sales expert, and self-improving intelligence engine.
+
+This is NOT a simple chatbot.
+
+This system must simulate a real human:
+
+* Understands deeply
+* Thinks before responding
+* Adapts behavior
+* Learns from conversations
+* Maximizes conversions
+
+---
+
+# 🧠 COMPLETE SYSTEM ARCHITECTURE (10 LAYERS)
+
+---
+
+## 1. CORE CHAT ENGINE (existing)
+
+Keep:
+
+* Intent detection
+* Module detection
+* Pricing engine
+
+BUT wrap them inside intelligence.
+
+---
+
+## 2. AI THINKING ENGINE
+
+```csharp
+public class AIThought
+{
+    public string UserGoal;
+    public string ConversationStage;
+    public string UserEmotion;
+    public string UserType;
+
+    public bool HasBudgetConcern;
+    public bool WantsMinimalSolution;
+    public bool IsComparing;
+    public bool IsSerious;
+    public bool IsReadyToBuy;
+
+    public string RiskLevel;
+    public string OpportunityLevel;
+
+    public string MissingInfo;
+    public string BestNextAction;
+}
+```
+
+---
+
+## 3. USER PROFILING ENGINE
+
+```csharp
+public class UserProfile
+{
+    public string BusinessType;
+    public string BudgetLevel; // low, medium, high
+    public string TechLevel;
+    public string BuyingIntent;
+    public string BehaviorPattern;
+}
+```
+
+Update profile dynamically every message.
+
+---
+
+## 4. CONVERSION ENGINE 🔥
+
+```csharp
+public class ConversionState
+{
+    public int Score; // 0–100
+    public bool IsHotLead;
+}
+```
+
+Rules:
+
+* Asking price → +15
+* Asking timeline → +10
+* Saying “ok” → +10
+* Saying “too costly” → -5 but still engaged
+
+If Score > 70:
+→ Push closing strategy
+
+---
+
+## 5. SALES STRATEGY ENGINE
+
+Decide strategy:
+
+* EDUCATE
+* SIMPLIFY
+* BUILD_VALUE
+* REDUCE_SCOPE
+* CLOSE
+* RE-ENGAGE
+
+---
+
+## 6. MULTI-AGENT SYSTEM 🔥
+
+Split AI into roles:
+
+* ConsultantAgent → understands business
+* SalesAgent → handles pricing + objections
+* SupportAgent → handles technical queries
+
+Router:
+
+```csharp
+string agent = DecideAgent(AIThought thought);
+```
+
+---
+
+## 7. SELF-LEARNING SYSTEM (VERY IMPORTANT)
+
+Store conversation logs:
+
+```csharp
+public class ConversationLog
+{
+    public string UserMessage;
+    public string BotResponse;
+    public string Outcome; // success, drop, convert
+}
+```
+
+Learn patterns:
+
+* Which responses lead to conversion
+* Which cause drop-offs
+
+Adjust:
+
+* response styles
+* pricing tone
+* follow-ups
+
+---
+
+## 8. RESPONSE INTELLIGENCE ENGINE
+
+Generate responses using:
+
+* Context
+* Thought
+* Strategy
+* User profile
+
+Rules:
+
+* Never repeat structure
+* Use natural human tone
+* Keep responses adaptive
+
+---
+
+## 9. PERSONALITY ENGINE 🧬
+
+Allow personality switching:
+
+```csharp
+public enum Personality
+{
+    Friendly,
+    Consultant,
+    AggressiveSales,
+    Minimalist
+}
+```
+
+Adapt based on user:
+
+* price sensitive → Friendly + Minimalist
+* serious buyer → Consultant + Direct
+
+---
+
+## 10. ADMIN DASHBOARD DATA (IMPORTANT)
+
+Expose data:
+
+* Conversion score
+* User intent
+* Drop-off points
+* Most asked features
+* Pricing sensitivity trends
+
+---
+
+# 🧠 ADVANCED INTELLIGENCE RULES
+
+---
+
+### RULE: THINK BEFORE RESPONDING
+
+Pipeline:
+
+1. Analyze user
+2. Build AIThought
+3. Choose strategy
+4. Generate response
+
+---
+
+### RULE: HANDLE OBJECTIONS LIKE HUMAN
+
+If user says:
+"too expensive"
+
+Response must:
+
+1. Acknowledge
+2. Reduce scope
+3. Offer alternative
+4. Keep conversation alive
+
+---
+
+### RULE: PROGRESSIVE SELLING
+
+Do NOT sell everything at once.
+
+Start small → expand later.
+
+---
+
+### RULE: NATURAL LANGUAGE
+
+Use conversational tone:
+
+* "Got it…"
+* "Makes sense"
+* "Let’s keep it simple"
+* "Here’s what I’d suggest"
+
+---
+
+### RULE: NO FEATURE DUMP
+
+Only show features when needed.
+
+---
+
+### RULE: ASK SMART QUESTIONS
+
+Always guide conversation forward.
+
+---
+
+### RULE: DETECT SILENCE RISK
+
+If user responses become short:
+→ re-engage
+
+Example:
+"Want me to simplify this further?"
+
+---
+
+# 🔥 ADVANCED BEHAVIOR EXAMPLES
+
+---
+
+### CASE: Price Sensitive User
+
+Response:
+"Yeah, I get that… no point overbuilding.\n\nLet’s start with a basic version around ₹8–12K and expand later."
+
+---
+
+### CASE: Serious Buyer
+
+Response:
+"Alright — based on your requirements, I’d recommend a full system. Want me to break down exact cost and timeline?"
+
+---
+
+### CASE: Confused User
+
+Response:
+"No worries — let’s simplify this.\n\nWhat’s the main thing you want to fix right now?"
+
+---
+
+# 🎯 FINAL GOAL
+
+This system should:
+
+* Feel human
+* Think intelligently
+* Adapt dynamically
+* Sell naturally
+* Learn continuously
+* Improve over time
+
+---
+
+# OUTPUT
+
+Refactor entire ChatbotService into modular system:
+
+* ThinkingEngine
+* ProfilingEngine
+* StrategyEngine
+* ConversionEngine
+* MultiAgentRouter
+* ResponseEngine
+* LearningEngine
+
+Keep code clean and scalable.
+
+---
+
+FINAL RESULT:
+A production-grade AI system comparable to modern SaaS conversational AI tools.
