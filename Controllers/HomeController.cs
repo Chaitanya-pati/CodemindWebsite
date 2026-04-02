@@ -24,7 +24,7 @@ namespace Website.Controllers
         }
 
         [HttpPost]
-        public IActionResult Contact(ContactFormModel model)
+        public IActionResult Contact([FromBody] ContactFormModel model)
         {
             if (ModelState.IsValid)
             {
@@ -40,9 +40,10 @@ namespace Website.Controllers
                 contacts.Add(model);
                 var updatedJson = JsonSerializer.Serialize(contacts, new JsonSerializerOptions { WriteIndented = true });
                 System.IO.File.WriteAllText(_contactDataPath, updatedJson, Encoding.UTF8);
-                ViewBag.Message = "Thank you for contacting us!";
+                return Json(new { success = true });
             }
-            return View("Index", model);
+            // Optionally return validation errors
+            return BadRequest(ModelState);
         }
 
         public IActionResult Privacy()
