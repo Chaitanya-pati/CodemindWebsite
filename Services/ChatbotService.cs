@@ -49,6 +49,24 @@ namespace Website.Services
         public string LastUserMessage { get; set; } = "";
 
         public bool HasBusinessContext => KnownIndustries.Count > 0 || MentionedModules.Count > 0;
+
+        // ── New context memory fields ────────────────────────────────────────
+        public string ConversationStage { get; set; } = "exploring";
+        public string UserIntentSummary { get; set; } = "";
+        public string LastDecision { get; set; } = "";
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    //  THINKING LAYER — models what the AI "thinks" before responding
+    // ─────────────────────────────────────────────────────────────────────────
+
+    public class AIThought
+    {
+        public string UserGoal { get; set; } = "";
+        public string ConversationStage { get; set; } = "exploring";
+        public string UserEmotion { get; set; } = "curious";
+        public string MissingInfo { get; set; } = "";
+        public string BestNextAction { get; set; } = "";
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -486,35 +504,51 @@ namespace Website.Services
             var raw = userMessage.Trim();
             var msg = raw.ToLowerInvariant();
             var ctx = BuildContext(history, msg);
+
+            // ── THINKING LAYER ───────────────────────────────────────────────
+            var thought = Think(msg, ctx);
+            ctx.ConversationStage = thought.ConversationStage;
+            ctx.UserIntentSummary = thought.UserGoal;
+
+            // ── INTENT CLASSIFICATION (keyword-assisted, not final) ──────────
             var intent = ClassifyIntent(msg, ctx);
 
-            return intent switch
+            // ── DECISION ENGINE (thought + intent → response type) ───────────
+            var responseType = Decide(thought, intent, ctx);
+
+            // ── RAW RESPONSE FROM EXISTING HANDLERS ─────────────────────────
+            var raw2 = responseType switch
             {
-                Intent.Greeting => HandleGreeting(ctx),
-                Intent.Farewell => Pick(new[]
+                "farewell" => Pick(new[]
                 {
-                    "Thanks for the chat! If you ever want to explore a software solution for your business, we're always here. Take care! 😊",
-                    "Great talking with you! Come back anytime — our free consultation is always open. Have a great day!",
-                    "Thanks for stopping by! If you have more questions later, just ping us. 👋"
+                    "Alright, thanks for the chat! Come back anytime — happy to help whenever you're ready.",
+                    "Great talking with you! If questions come up later, I'm always here. Take care!",
+                    "Thanks for stopping by! Reach out whenever you want to explore this further. 👋"
                 }),
-                Intent.ThankYou => HandleThankYou(ctx),
-                Intent.AboutCompany => AboutCompany(),
-                Intent.ServiceInquiry => HandleServiceInquiry(msg, ctx),
-                Intent.IndustryInquiry => AllIndustries(),
-                Intent.TestimonialInquiry => Testimonials(),
-                Intent.PriceInquiry => HandlePrice(msg, ctx),
-                Intent.TimelineInquiry => HandleTimeline(ctx),
-                Intent.ProcessInquiry => HowItWorks(),
-                Intent.TechInquiry => TechnologyInfo(),
-                Intent.SupportInquiry => SupportInfo(),
-                Intent.ContactInquiry => ContactInfo(),
-                Intent.BusinessIntro => HandleBusinessIntro(msg, ctx),
-                Intent.ProblemReport => HandleProblem(msg, ctx),
-                Intent.FeatureInquiry => HandleFeatureInquiry(msg, ctx),
-                Intent.FollowUp => HandleFollowUp(msg, ctx),
-                Intent.Help => HelpMenu(ctx),
-                _ => HandleUnknown(msg, ctx)
+                "greeting"     => HandleGreeting(ctx),
+                "thankyou"     => HandleThankYou(ctx),
+                "about"        => AboutCompany(),
+                "service"      => HandleServiceInquiry(msg, ctx),
+                "industry"     => AllIndustries(),
+                "testimonial"  => Testimonials(),
+                "price"        => HandlePrice(msg, ctx),
+                "timeline"     => HandleTimeline(ctx),
+                "process"      => HowItWorks(),
+                "tech"         => TechnologyInfo(),
+                "support"      => SupportInfo(),
+                "contact"      => ContactInfo(),
+                "intro"        => HandleBusinessIntro(msg, ctx),
+                "problem"      => HandleProblem(msg, ctx),
+                "feature"      => HandleFeatureInquiry(msg, ctx),
+                "followup"     => HandleFollowUp(msg, ctx),
+                "help"         => HelpMenu(ctx),
+                _              => HandleUnknown(msg, ctx)
             };
+
+            ctx.LastDecision = responseType;
+
+            // ── HUMAN RESPONSE GENERATOR ─────────────────────────────────────
+            return HumanizeResponse(raw2, thought, responseType);
         }
 
         // ─────────────────────────────────────────────────────────────────────
@@ -1455,6 +1489,223 @@ namespace Website.Services
                    "• **Describe a problem** — I'll explain how we'd solve it\n" +
                    "• **Ask about pricing, timelines, services, or how we work**\n\n" +
                    "💡 *Try: \"I run a flour mill and I'm struggling to track daily output and inventory\"*";
+        }
+
+        // ─────────────────────────────────────────────────────────────────────
+        //  THINKING LAYER
+        // ─────────────────────────────────────────────────────────────────────
+
+        private static AIThought Think(string msg, SessionContext ctx)
+        {
+            var t = new AIThought();
+
+            // ── What is the user actually trying to achieve? ─────────────────
+            if (ctx.BotJustGaveEstimate && Has(msg, "yes", "ok", "sure", "great", "proceed", "start", "go ahead", "interested"))
+                t.UserGoal = "ready to move forward after seeing estimate";
+            else if (Has(msg, "how much", "cost", "price", "budget", "quote", "₹", "estimate"))
+                t.UserGoal = "understand investment required";
+            else if (Has(msg, "problem", "issue", "struggle", "manual", "slow", "track", "lose", "delay"))
+                t.UserGoal = "solve a specific operational problem";
+            else if (Has(msg, "feature", "include", "modules", "does it have", "what all"))
+                t.UserGoal = "understand what the product includes";
+            else if (Has(msg, "how long", "timeline", "when", "duration", "weeks"))
+                t.UserGoal = "understand delivery timeline";
+            else if (ctx.HasBusinessContext)
+                t.UserGoal = "explore solutions for their business";
+            else
+                t.UserGoal = "general exploration / getting oriented";
+
+            // ── What stage is the conversation in? ──────────────────────────
+            bool priceAsked = Has(msg, "how much", "cost", "price", "₹", "budget", "estimate", "quote");
+            bool readySignal = Has(msg, "yes", "ok", "sure", "let's go", "go ahead", "start", "interested", "proceed", "contact", "call");
+
+            if (ctx.PriceAlreadyGiven && readySignal)
+                t.ConversationStage = "decision";
+            else if (ctx.BotJustGaveEstimate)
+                t.ConversationStage = "decision";
+            else if (priceAsked || ctx.PriceAlreadyGiven)
+                t.ConversationStage = "pricing";
+            else if (Has(msg, "problem", "issue", "struggle", "manual", "slow", "losing", "delay", "error", "tedious"))
+                t.ConversationStage = "problem";
+            else
+                t.ConversationStage = "exploring";
+
+            // ── What emotion is the user showing? ───────────────────────────
+            if (Has(msg, "confused", "not sure", "don't know", "what should", "help me", "where do i", "where to start", "i don't understand"))
+                t.UserEmotion = "confused";
+            else if (Has(msg, "interested", "want to", "let's", "yes", "go ahead", "sounds good", "definitely", "ready", "sign up", "start now"))
+                t.UserEmotion = "ready-to-buy";
+            else if (Has(msg, "how much", "price", "cost", "budget", "₹") || ctx.ConversationStage == "pricing")
+                t.UserEmotion = "serious";
+            else
+                t.UserEmotion = "curious";
+
+            // ── What information is missing? ─────────────────────────────────
+            if (ctx.KnownIndustries.Count == 0 && ctx.MentionedModules.Count == 0)
+                t.MissingInfo = "business type and requirements";
+            else if (ctx.KnownIndustries.Count > 0 && ctx.MentionedModules.Count == 0)
+                t.MissingInfo = "specific features or modules";
+            else if (ctx.MentionedModules.Count > 0 && ctx.KnownIndustries.Count == 0)
+                t.MissingInfo = "business industry/type";
+            else
+                t.MissingInfo = "none";
+
+            // ── What is the best next action? ────────────────────────────────
+            t.BestNextAction = t.ConversationStage switch
+            {
+                "decision" => "guide toward consultation/contact",
+                "pricing"  => "give estimate",
+                "problem"  => t.MissingInfo == "none" ? "give estimate" : "ask clarifying question then give insight",
+                _          => t.MissingInfo == "none" ? "give insight" : "ask one focused question"
+            };
+
+            return t;
+        }
+
+        // ─────────────────────────────────────────────────────────────────────
+        //  DECISION ENGINE
+        // ─────────────────────────────────────────────────────────────────────
+
+        private static string Decide(AIThought thought, Intent intent, SessionContext ctx)
+        {
+            // Stage-based overrides first — context + thought beat raw keyword intent
+            if (thought.ConversationStage == "decision")
+                return intent == Intent.ContactInquiry ? "contact" : "followup";
+
+            if (thought.UserEmotion == "ready-to-buy" && ctx.HasBusinessContext)
+                return ctx.PriceAlreadyGiven ? "contact" : "price";
+
+            if (thought.ConversationStage == "pricing")
+                return "price";
+
+            if (thought.ConversationStage == "problem")
+                return "problem";
+
+            // Fall back to intent mapping
+            return intent switch
+            {
+                Intent.Greeting        => "greeting",
+                Intent.Farewell        => "farewell",
+                Intent.ThankYou        => "thankyou",
+                Intent.AboutCompany    => "about",
+                Intent.ServiceInquiry  => "service",
+                Intent.IndustryInquiry => "industry",
+                Intent.TestimonialInquiry => "testimonial",
+                Intent.PriceInquiry    => "price",
+                Intent.TimelineInquiry => "timeline",
+                Intent.ProcessInquiry  => "process",
+                Intent.TechInquiry     => "tech",
+                Intent.SupportInquiry  => "support",
+                Intent.ContactInquiry  => "contact",
+                Intent.BusinessIntro   => "intro",
+                Intent.ProblemReport   => "problem",
+                Intent.FeatureInquiry  => "feature",
+                Intent.FollowUp        => "followup",
+                Intent.Help            => "help",
+                _                      => "unknown"
+            };
+        }
+
+        // ─────────────────────────────────────────────────────────────────────
+        //  HUMAN RESPONSE GENERATOR
+        // ─────────────────────────────────────────────────────────────────────
+
+        private string HumanizeResponse(string rawResponse, AIThought thought, string responseType)
+        {
+            // Greeting and farewell — never prepend a filler; they're already natural
+            if (responseType is "greeting" or "farewell" or "thankyou" or "help" or "about")
+                return rawResponse;
+
+            // Pick a response style
+            string style = PickStyle(thought);
+
+            // Build a natural opening filler based on emotion + stage + style
+            string filler = PickFiller(thought, style);
+
+            if (string.IsNullOrEmpty(filler))
+                return rawResponse;
+
+            // Don't double-up if the raw response already starts with a conversational opener
+            string rawTrimmed = rawResponse.TrimStart();
+            bool alreadyNatural = rawTrimmed.StartsWith("Got it", StringComparison.OrdinalIgnoreCase)
+                || rawTrimmed.StartsWith("Alright", StringComparison.OrdinalIgnoreCase)
+                || rawTrimmed.StartsWith("Sure", StringComparison.OrdinalIgnoreCase)
+                || rawTrimmed.StartsWith("Makes sense", StringComparison.OrdinalIgnoreCase)
+                || rawTrimmed.StartsWith("That's", StringComparison.OrdinalIgnoreCase)
+                || rawTrimmed.StartsWith("Here's what", StringComparison.OrdinalIgnoreCase)
+                || rawTrimmed.StartsWith("Based on", StringComparison.OrdinalIgnoreCase)
+                || rawTrimmed.StartsWith("Perfect", StringComparison.OrdinalIgnoreCase)
+                || rawTrimmed.StartsWith("Good", StringComparison.OrdinalIgnoreCase);
+
+            if (alreadyNatural) return rawResponse;
+
+            return filler + "\n\n" + rawResponse;
+        }
+
+        private static string PickStyle(AIThought thought)
+        {
+            // Direct style for pricing stage; friendly for exploring; consultant otherwise
+            if (thought.ConversationStage == "pricing") return "direct";
+            if (thought.UserEmotion == "confused")      return "friendly";
+            if (thought.UserEmotion == "ready-to-buy")  return "direct";
+            // Randomly vary slightly between consultant and friendly
+            return _rng.Next(3) == 0 ? "friendly" : "consultant";
+        }
+
+        private static string PickFiller(AIThought thought, string style)
+        {
+            return (thought.ConversationStage, thought.UserEmotion, style) switch
+            {
+                ("decision", _, _) => Pick(new[]
+                {
+                    "Sounds like you're ready to take this forward — great decision.",
+                    "Perfect. Let me walk you through the next step.",
+                    "Glad we're on the same page."
+                }),
+                ("pricing", "serious", "direct") => Pick(new[]
+                {
+                    "Alright, based on what you've told me so far, here's what I'm thinking…",
+                    "Based on that, let me put together a breakdown for you.",
+                    "Here's what I'm thinking in terms of investment…"
+                }),
+                ("pricing", _, _) => Pick(new[]
+                {
+                    "Good question. Let me give you a realistic number.",
+                    "Makes sense to ask — let me break this down.",
+                    "Here's what I'm thinking on the cost side…"
+                }),
+                ("problem", "confused", _) => Pick(new[]
+                {
+                    "Got it — that's actually a very common challenge, and it's completely solvable.",
+                    "I hear you. This comes up a lot, and there's a clear fix.",
+                    "Understood. Let me tell you exactly how we'd handle that."
+                }),
+                ("problem", _, _) => Pick(new[]
+                {
+                    "Got it. Here's what a custom system would do for you…",
+                    "Makes sense — and that's exactly the kind of problem we're built to solve.",
+                    "I see what you're dealing with. Here's how we'd approach it."
+                }),
+                (_, "curious", "friendly") => Pick(new[]
+                {
+                    "Happy to help with that!",
+                    "Great question — let me walk you through it.",
+                    "Sure, let me explain."
+                }),
+                (_, "confused", _) => Pick(new[]
+                {
+                    "No worries, let me make this simple.",
+                    "Let me clear that up for you.",
+                    "Totally fine — let me walk you through this step by step."
+                }),
+                (_, _, "consultant") => Pick(new[]
+                {
+                    "Here's what I'm thinking…",
+                    "Based on that…",
+                    "Let me share my perspective on this."
+                }),
+                _ => ""
+            };
         }
 
         // ─────────────────────────────────────────────────────────────────────

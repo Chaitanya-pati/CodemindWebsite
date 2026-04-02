@@ -1,0 +1,155 @@
+You are upgrading an existing chatbot to behave like a human consultant instead of a rule-based bot.
+
+Current system:
+
+* Built in C#
+* Uses intent classification, module detection, and pricing engine
+* Responses are template-based and predictable
+
+Goal:
+Make the chatbot feel like a real human who:
+
+1. Understands context deeply
+2. Thinks before answering
+3. Responds naturally (not robotic)
+4. Adapts tone based on user conversation
+5. Avoids repeating patterns
+
+---
+
+### TASK
+
+Refactor the chatbot into a 3-layer AI simulation:
+
+### 1. THINKING LAYER (NEW)
+
+Before generating response, create a "thinking object":
+
+* What is user actually trying to achieve?
+* What stage is the conversation in?
+  (exploring / problem / pricing / decision)
+* What emotion is user showing?
+  (confused / curious / serious / ready-to-buy)
+* What is missing information?
+* What is best next step?
+
+Create a class:
+
+```csharp
+public class AIThought
+{
+    public string UserGoal;
+    public string ConversationStage;
+    public string UserEmotion;
+    public string MissingInfo;
+    public string BestNextAction;
+}
+```
+
+---
+
+### 2. DECISION ENGINE (NEW)
+
+Based on AIThought:
+
+* Decide response type:
+
+  * Ask question
+  * Give insight
+  * Give estimate
+  * Guide next step
+
+Avoid direct answering every time.
+
+---
+
+### 3. HUMAN RESPONSE GENERATOR (IMPORTANT)
+
+Instead of static templates:
+
+* Use variations
+* Add conversational fillers like:
+
+  * "Got it…"
+  * "Makes sense"
+  * "Here's what I'm thinking"
+  * "Based on that…"
+
+Rules:
+
+* Never sound robotic
+* Never dump too much info
+* Keep it natural
+* Slight variation every time
+
+---
+
+### 4. CONTEXT MEMORY IMPROVEMENT
+
+Enhance SessionContext:
+
+* Add:
+
+```csharp
+public string ConversationStage;
+public string UserIntentSummary;
+public string LastDecision;
+```
+
+---
+
+### 5. REMOVE HARD DEPENDENCY ON KEYWORDS
+
+* Keep keyword detection only as helper
+* Final decision must depend on:
+
+  * context + thought + history
+
+---
+
+### 6. ADD RESPONSE STYLES
+
+Create styles:
+
+* Consultant style (default)
+* Friendly style
+* Direct style (for pricing)
+
+Randomly vary tone slightly.
+
+---
+
+### 7. EXAMPLE OUTPUT BEHAVIOR
+
+Instead of:
+"Here is the price..."
+
+Make it:
+"Alright, based on what you've told me so far, here's what I'm thinking…"
+
+---
+
+### 8. DO NOT BREAK EXISTING FEATURES
+
+* Keep PricingEngine
+* Keep ModuleDetector
+* Keep Industry detection
+
+Just wrap them inside "thinking system"
+
+---
+
+### OUTPUT
+
+Refactor the ChatbotService class:
+
+* Add Thinking Layer
+* Add Decision Engine
+* Modify response generation
+
+Keep code clean, modular, and scalable.
+
+---
+
+FINAL GOAL:
+The chatbot should feel like a smart human consultant, not a programmed bot.
