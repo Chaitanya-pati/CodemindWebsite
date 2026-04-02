@@ -10,6 +10,16 @@ ASP.NET Core 7.0 MVC corporate website for **CodeMind Software Solutions**, a cu
 - **Data**: File-based storage (`wwwroot/contacts.json`) for contact form submissions
 - **Port**: 5000 (`http://0.0.0.0:5000`)
 
+## Chatbot Intelligence Architecture
+- **Intent classification**: Scoring-based system across 18 intent types — no rigid if-else; every message scored against all intents, highest wins
+- **Context builder**: Reads full conversation history on every request to extract industries, mentioned problems, and suggested features
+- **Industry catalogue**: 15 industries (Manufacturing, Healthcare, Education, Hospitality, Retail, etc.) with keyword lists, feature examples, and recommended services
+- **Service catalogue**: 5 services (Android, Web, Desktop, IoT, Marketing) with bullet details
+- **Problem → solution mapper**: 17 rule patterns mapping any problem keyword to concrete solutions
+- **Universal context carry**: ANY follow-up message after business context is established gets context-aware routing
+- **Industry insight engine**: Specific one-liner insights per industry subtype (flour mill, steel fabrication, restaurant, hospital, school, etc.)
+- **Conversation memory**: Frontend `history[]` array sent with every request; server reads ALL user turns to build context
+
 ## Project Layout
 ```
 Controllers/
