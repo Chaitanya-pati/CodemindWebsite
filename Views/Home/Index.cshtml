@@ -1,5 +1,6 @@
 ﻿@model Website.Models.ContactFormModel
 @{
+    Layout = null;
     var showSuccess = ViewBag.Message != null;
     var clearForm = showSuccess;
 }
@@ -8,10 +9,134 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CodeMind Software Solutions</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- ═══ Primary SEO Meta Tags ═══════════════════════════════════════════ -->
+    <title>CodeMind Software Solutions | Custom Software Development — Android, Web, ERP & IoT</title>
+    <meta name="description" content="CodeMind Software Solutions builds custom Android apps, web portals, desktop ERP software, IoT systems, and digital marketing solutions for businesses in education, healthcare, manufacturing, retail, hospitality, and more. Based in Belgaum. Free consultation.">
+    <meta name="keywords" content="custom software development, Android app development, web development, ERP software, IoT solutions, digital marketing, software company Belgaum, software company Belagavi, billing software, inventory management, hospital software, school management software, manufacturing ERP, retail POS, restaurant software, CodeMind Software Solutions">
+    <meta name="author" content="CodeMind Software Solutions">
+    <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
+    <meta name="language" content="English">
+    <meta name="revisit-after" content="7 days">
+    <meta name="geo.region" content="IN-KA">
+    <meta name="geo.placename" content="Belgaum, Karnataka, India">
+
+    <!-- ═══ Canonical URL ════════════════════════════════════════════════════ -->
+    <link rel="canonical" href="https://codemindsoftware.com/">
+
+    <!-- ═══ Open Graph — Facebook / LinkedIn / WhatsApp ════════════════════ -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="CodeMind Software Solutions">
+    <meta property="og:title" content="CodeMind Software Solutions | Custom Software for Every Business">
+    <meta property="og:description" content="We build custom Android apps, web portals, ERP systems, IoT solutions, and digital marketing campaigns tailored precisely to your business. Free consultation — call or WhatsApp us today.">
+    <meta property="og:url" content="https://codemindsoftware.com/">
+    <meta property="og:image" content="https://codemindsoftware.com/Image/CompanyLogo.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:locale" content="en_IN">
+
+    <!-- ═══ Twitter / X Card ════════════════════════════════════════════════ -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="CodeMind Software Solutions | Custom Software Development">
+    <meta name="twitter:description" content="Android apps, web portals, ERP, IoT & digital marketing — custom-built for your business. Free consultation. Based in Belgaum, Karnataka.">
+    <meta name="twitter:image" content="https://codemindsoftware.com/Image/CompanyLogo.png">
+
+    <!-- ═══ Structured Data — Organization + LocalBusiness ══════════════════ -->
+    <script type="application/ld+json">
+    {
+      "@@context": "https://schema.org",
+      "@@graph": [
+        {
+          "@@type": ["Organization", "LocalBusiness", "ProfessionalService"],
+          "@@id": "https://codemindsoftware.com/#organization",
+          "name": "CodeMind Software Solutions",
+          "url": "https://codemindsoftware.com",
+          "logo": "https://codemindsoftware.com/Image/CompanyLogo.png",
+          "image": "https://codemindsoftware.com/Image/CompanyLogo.png",
+          "description": "CodeMind Software Solutions builds custom Android apps, web portals, desktop ERP software, IoT systems, and digital marketing solutions for businesses across all industries.",
+          "telephone": "+918746084638",
+          "email": "contact@codemindsoftware.com",
+          "address": {
+            "@@type": "PostalAddress",
+            "streetAddress": "Old Gandhinagar",
+            "addressLocality": "Belgaum",
+            "addressRegion": "Karnataka",
+            "postalCode": "590009",
+            "addressCountry": "IN"
+          },
+          "geo": {
+            "@@type": "GeoCoordinates",
+            "latitude": "15.8497",
+            "longitude": "74.4977"
+          },
+          "openingHoursSpecification": {
+            "@@type": "OpeningHoursSpecification",
+            "dayOfWeek": ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],
+            "opens": "09:00",
+            "closes": "18:00"
+          },
+          "sameAs": [
+            "https://www.instagram.com/codemindsoftwaresolutions/"
+          ],
+          "hasOfferCatalog": {
+            "@@type": "OfferCatalog",
+            "name": "Software Development Services",
+            "itemListElement": [
+              {"@@type": "Offer", "itemOffered": {"@@type": "Service", "name": "Android App Development", "description": "Custom Android mobile apps for businesses — customer apps, staff apps, delivery management, and more."}},
+              {"@@type": "Offer", "itemOffered": {"@@type": "Service", "name": "Web Development & Portals", "description": "Business websites, e-commerce stores, booking portals, and management dashboards."}},
+              {"@@type": "Offer", "itemOffered": {"@@type": "Service", "name": "Desktop & ERP Software", "description": "Custom billing software, inventory systems, and full ERP solutions for Windows and Mac."}},
+              {"@@type": "Offer", "itemOffered": {"@@type": "Service", "name": "IoT & Automation Solutions", "description": "Smart sensor networks, remote machine monitoring, GPS tracking, and industrial automation."}},
+              {"@@type": "Offer", "itemOffered": {"@@type": "Service", "name": "Digital Marketing", "description": "SEO, Google Ads, social media management, and online brand building for local businesses."}}
+            ]
+          },
+          "aggregateRating": {
+            "@@type": "AggregateRating",
+            "ratingValue": "5",
+            "reviewCount": "3",
+            "bestRating": "5",
+            "worstRating": "1"
+          },
+          "review": [
+            {
+              "@@type": "Review",
+              "author": {"@@type": "Person", "name": "Ravi Pujari"},
+              "reviewBody": "This software revolutionized our care management. It's intuitive, efficient, and ensures better service delivery for our patients and residents.",
+              "reviewRating": {"@@type": "Rating", "ratingValue": "5", "bestRating": "5"},
+              "name": "Excellent Care Management Software"
+            },
+            {
+              "@@type": "Review",
+              "author": {"@@type": "Person", "name": "Junaid"},
+              "reviewBody": "Managing bookings has never been easier. The system is seamless, saving us time and ensuring an excellent experience for our guests.",
+              "reviewRating": {"@@type": "Rating", "ratingValue": "5", "bestRating": "5"},
+              "name": "Seamless Lodge Booking System"
+            },
+            {
+              "@@type": "Review",
+              "author": {"@@type": "Person", "name": "Uttam Devulkar"},
+              "reviewBody": "The solution streamlined our inventory and production tracking, boosting efficiency and giving us better control over operations.",
+              "reviewRating": {"@@type": "Rating", "ratingValue": "5", "bestRating": "5"},
+              "name": "Great Manufacturing Tracking System"
+            }
+          ]
+        },
+        {
+          "@@type": "WebSite",
+          "@@id": "https://codemindsoftware.com/#website",
+          "url": "https://codemindsoftware.com",
+          "name": "CodeMind Software Solutions",
+          "description": "Custom software development company in Belgaum — Android apps, web portals, ERP, IoT, and digital marketing.",
+          "publisher": {"@@id": "https://codemindsoftware.com/#organization"}
+        }
+      ]
+    }
+    </script>
+
+    <!-- ═══ Preload critical font ════════════════════════════════════════════ -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500&display=swap">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" />
     <style>
@@ -1092,7 +1217,7 @@
     <!-- Navbar -->
     <nav class="navbar" id="NavbarData">
         <div class="logo-container">
-            <img src="~/Image/CompanyLogo.png" alt="Company Logo" />
+            <img src="~/Image/CompanyLogo.png" alt="CodeMind Software Solutions — Custom Software Development Company in Belgaum" width="150" height="150" />
         </div>
         <ul class="nav-links">
             <li><a href="#home">Home</a></li>
@@ -1108,19 +1233,21 @@
         </div>
     </nav>
 
+    <main id="main-content">
     <!-- Hero Section -->
-    <section class="hero-section" id="home">
+    <section class="hero-section" id="home" aria-label="Hero — CodeMind Software Solutions">
         <div class="container">
             <div class="row align-items-center">
 
                 <!-- Left Content -->
                 <div class="col-12 col-md-6 text-center text-md-start">
-                    <h1 class="hero-title animate-title">CodeMind</h1>
-                    <h1 class="hero-title animate-title">Software Solutions</h1>
+                    <h1 class="hero-title animate-title">
+                        <span style="display:block;">CodeMind</span>
+                        <span style="display:block;">Software Solutions</span>
+                    </h1>
 
                     <p class="hero-subtitle">
-                        Crafting Software Solutions Precisely Tailored to Your Needs.
-                        We transform ideas into powerful digital experiences.
+                        Custom Software Development Company in Belgaum — Android Apps, Web Portals, ERP Systems, IoT Solutions &amp; Digital Marketing, crafted precisely for your business.
                     </p>
 
                     <div class="hero-cta">
@@ -1133,8 +1260,10 @@
                 <div class="col-12 col-md-6">
                     <div class="floating-image">
                         <img src="~/Image/FloatLaptop.png"
-                             alt="Floating Laptop"
-                             class="responsive-laptop-img" />
+                             alt="Custom software dashboard built by CodeMind Software Solutions for business management"
+                             class="responsive-laptop-img"
+                             loading="lazy"
+                             width="600" height="450" />
                     </div>
                 </div>
 
@@ -1474,41 +1603,44 @@
         </div>
     </section>
 
+    </main>
+
     <!-- Contact Section -->
-    <footer class="contact-section" id="contact">
+    <footer class="contact-section" id="contact" aria-label="Contact CodeMind Software Solutions">
         <h2 class="section-title"><span>Contact</span> Us</h2>
         <p class="section-subtitle">Ready to transform your business? Get in touch with us today for a free consultation.</p>
         <div class="contact-container">
             <div class="contact-info">
                 <h3>Get in Touch</h3>
+                <address style="font-style:normal;">
 
                 <div class="contact-item">
                     <div class="contact-item-icon">
-                        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                             <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
                             <circle cx="12" cy="10" r="3" />
                         </svg>
                     </div>
-                    <p>Old Gandhinagar, Belgaum</p>
+                    <p itemprop="address">Old Gandhinagar, Belgaum, Karnataka, India</p>
                 </div>
 
                 <div class="contact-item">
                     <div class="contact-item-icon">
-                        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                             <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
                             <polyline points="22,6 12,13 2,6" />
                         </svg>
                     </div>
-                    <p>contact@codemindsoftware.com</p>
+                    <p><a href="mailto:contact@codemindsoftware.com" style="color:inherit;text-decoration:none;">contact@codemindsoftware.com</a></p>
                 </div>
 
                 <div class="contact-item">
                     <div class="contact-item-icon">
-                        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                             <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
                         </svg>
                     </div>
-                    <p>+91 8746084638</p>
+                    <p><a href="tel:+918746084638" style="color:inherit;text-decoration:none;">+91 8746084638</a></p>
                 </div>
 
                 <div class="bottom-icons">
@@ -1526,6 +1658,7 @@
                         <i class="fa-brands fa-instagram" style="color:#f0b63a;font-size:1.2rem;"></i>
                     </a>
                 </div>
+                </address>
             </div>
 
             <div class="contact-form">

@@ -37,6 +37,8 @@ wwwroot/
   js/site.js             — Custom scripts
   Image/                 — Company logo and assets
   contacts.json          — Persisted contact submissions
+  robots.txt             — Search engine crawl rules
+  sitemap.xml            — XML sitemap for all page sections
 ```
 
 ## Features

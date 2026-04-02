@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+
+# Sitemap location
+Sitemap: https://codemindsoftware.com/sitemap.xml
+
+# Block unnecessary paths
+Disallow: /Home/Chat
+Disallow: /Home/Contact
+Disallow: /lib/
