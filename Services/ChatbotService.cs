@@ -39,6 +39,15 @@ namespace Website.Services
         public string BusinessScale { get; set; } = "small";
         public List<int> MentionedNumbers { get; set; } = new();
 
+        // Conversation thread tracking
+        public string LastBotMessage { get; set; } = "";
+        public bool BotWasAskingIndustry { get; set; }
+        public bool BotWasAskingFeatures { get; set; }
+        public bool BotJustGaveEstimate { get; set; }
+        public bool BotJustGaveFeatureList { get; set; }
+        public bool BotJustGreeted { get; set; }
+        public string LastUserMessage { get; set; } = "";
+
         public bool HasBusinessContext => KnownIndustries.Count > 0 || MentionedModules.Count > 0;
     }
 
@@ -516,13 +525,57 @@ namespace Website.Services
         {
             var ctx = new SessionContext();
 
-            var userTexts = (history ?? new())
+            var hist = history ?? new();
+
+            var userTexts = hist
                 .Where(h => h.Role == "user")
                 .Select(h => h.Content.ToLower())
                 .ToList();
             userTexts.Add(currentMsg);
             ctx.CombinedUserText = string.Join(" ", userTexts);
-            ctx.TurnCount = history?.Count ?? 0;
+            ctx.TurnCount = hist.Count;
+            ctx.LastUserMessage = currentMsg;
+
+            // ── Last bot message thread tracking ──
+            var lastBot = hist.LastOrDefault(h => h.Role == "bot");
+            ctx.LastBotMessage = lastBot?.Content?.ToLower() ?? "";
+
+            ctx.BotWasAskingIndustry =
+                ctx.LastBotMessage.Contains("what type of business") ||
+                ctx.LastBotMessage.Contains("what kind of business") ||
+                ctx.LastBotMessage.Contains("industry are you in") ||
+                ctx.LastBotMessage.Contains("what does your business do") ||
+                ctx.LastBotMessage.Contains("describe it in a few words") ||
+                ctx.LastBotMessage.Contains("what do you run");
+
+            ctx.BotWasAskingFeatures =
+                ctx.LastBotMessage.Contains("main thing") ||
+                ctx.LastBotMessage.Contains("which features") ||
+                ctx.LastBotMessage.Contains("which of these") ||
+                ctx.LastBotMessage.Contains("pick one") ||
+                ctx.LastBotMessage.Contains("what would you like the system") ||
+                ctx.LastBotMessage.Contains("that'll let me give you") ||
+                ctx.LastBotMessage.Contains("what's the single most important");
+
+            ctx.BotJustGaveEstimate =
+                ctx.LastBotMessage.Contains("₹") &&
+                (ctx.LastBotMessage.Contains("looking at") ||
+                 ctx.LastBotMessage.Contains("total investment") ||
+                 ctx.LastBotMessage.Contains("rough estimate") ||
+                 ctx.LastBotMessage.Contains("ballpark") ||
+                 ctx.LastBotMessage.Contains("estimate"));
+
+            ctx.BotJustGaveFeatureList =
+                ctx.LastBotMessage.Contains("would typically include") ||
+                ctx.LastBotMessage.Contains("full feature set") ||
+                ctx.LastBotMessage.Contains("here's what we'd build") ||
+                ctx.LastBotMessage.Contains("system for your business would cover");
+
+            ctx.BotJustGreeted =
+                hist.Count(h => h.Role == "bot") <= 1 &&
+                (ctx.LastBotMessage.Contains("tell me about your business") ||
+                 ctx.LastBotMessage.Contains("what kind of business") ||
+                 ctx.LastBotMessage.Contains("what does your business do"));
 
             ctx.MentionedNumbers = Regex.Matches(ctx.CombinedUserText, @"\b(\d{1,4})\b")
                 .Select(m => int.TryParse(m.Value, out int n) ? n : 0)
@@ -542,11 +595,14 @@ namespace Website.Services
             ctx.ScopePoints = ctx.MentionedModules.Count * 2 + ctx.KnownIndustries.Count +
                               (ctx.BusinessScale == "large" ? 5 : ctx.BusinessScale == "medium" ? 2 : 0);
 
-            ctx.PriceAlreadyGiven = (history ?? new())
+            ctx.PriceAlreadyGiven = hist
                 .Where(h => h.Role == "bot")
-                .Any(h => h.Content.Contains("₹") && h.Content.Contains("estimate", StringComparison.OrdinalIgnoreCase));
+                .Any(h => h.Content.Contains("₹") &&
+                     (h.Content.Contains("estimate", StringComparison.OrdinalIgnoreCase) ||
+                      h.Content.Contains("investment", StringComparison.OrdinalIgnoreCase) ||
+                      h.Content.Contains("looking at", StringComparison.OrdinalIgnoreCase)));
 
-            var botText = string.Join(" ", (history ?? new()).Where(h => h.Role == "bot").Select(h => h.Content.ToLower()));
+            var botText = string.Join(" ", hist.Where(h => h.Role == "bot").Select(h => h.Content.ToLower()));
             foreach (var k in Services.Keys)
                 if (botText.Contains(k)) ctx.SuggestedServices.Add(k);
 
@@ -584,13 +640,47 @@ namespace Website.Services
                 Has(msg, "i have", "i run", "i own", "my", "our", "we", "i am", "i'm", "we are", "we're", "i operate", "we operate"))
                 scores[Intent.BusinessIntro] += 5;
 
+            // ── Thread-aware boosts ──────────────────────────────────────────
+            // If bot was asking what industry, and user is now describing it → BusinessIntro
+            if (ctx.BotWasAskingIndustry)
+            {
+                if (Industries.Any(i => i.MatchesMessage(msg)))
+                    scores[Intent.BusinessIntro] += 10;
+                else if (msg.Length > 3)
+                    scores[Intent.BusinessIntro] += 4; // still treat as a business description
+            }
+
+            // If bot was asking for features → treat as feature/problem description
+            if (ctx.BotWasAskingFeatures)
+            {
+                scores[Intent.FeatureInquiry] += 6;
+                scores[Intent.ProblemReport] += 3;
+            }
+
+            // If bot just gave estimate → affirmation / yes / next steps → FollowUp
+            if (ctx.BotJustGaveEstimate && Has(msg, "yes", "ok", "okay", "sure", "sounds good", "great", "perfect",
+                "alright", "go ahead", "start", "get started", "proceed", "contact", "reach", "call", "whatsapp"))
+                scores[Intent.ContactInquiry] += 8;
+
+            // If bot just gave feature list and user asks price → price
+            if (ctx.BotJustGaveFeatureList && Has(msg, "how much", "cost", "price", "₹", "estimate", "budget", "quote"))
+                scores[Intent.PriceInquiry] += 8;
+
+            // Short message with existing context → almost always a follow-up in that context
             if (ctx.HasBusinessContext && ctx.TurnCount > 1)
             {
                 scores[Intent.FollowUp] += 2;
-                if (Has(msg, "yes", "sure", "ok", "okay", "alright", "go ahead", "proceed", "sounds good", "great", "perfect", "definitely", "of course", "absolutely", "please", "tell me", "explain", "what about", "how about", "and", "also", "what else", "can you", "could you", "would you", "should i", "do you", "is it", "are you", "will you", "how do i", "how can i"))
+                if (Has(msg, "yes", "sure", "ok", "okay", "alright", "go ahead", "proceed", "sounds good",
+                    "great", "perfect", "definitely", "of course", "absolutely", "please", "tell me",
+                    "explain", "what about", "how about", "and", "also", "what else", "can you",
+                    "could you", "would you", "should i", "do you", "is it", "are you", "will you"))
                     scores[Intent.FollowUp] += 3;
                 if (msg.Length < 60) scores[Intent.FollowUp] += 2;
             }
+
+            // Very short message (≤ 4 words) that has context → strong FollowUp
+            if (msg.Split(' ').Length <= 4 && ctx.TurnCount > 0 && ctx.HasBusinessContext)
+                scores[Intent.FollowUp] += 3;
 
             if (scores[Intent.Greeting] >= 5 && msg.Split(' ').Length <= 3)
                 return Intent.Greeting;
@@ -887,50 +977,120 @@ namespace Website.Services
 
         private string HandleFollowUp(string msg, SessionContext ctx)
         {
-            // Route to the right handler if the message is clearly about a specific topic
-            if (Has(msg, "how much", "cost", "price", "pricing", "rate", "charges", "fee", "quote", "budget", "₹", "inr", "rupee", "affordable", "expensive", "estimate", "investment", "breakdown", "itemis", "itemiz", "ballpark"))
-                return HandlePrice(msg, ctx);
-            if (Has(msg, "how long", "timeline", "duration", "days", "weeks", "months", "when will", "delivery", "how quickly", "fast", "quick", "turnaround"))
-                return HandleTimeline(ctx);
-            if (Has(msg, "problem", "issue", "challenge", "difficulty", "struggle", "trouble", "slow", "manual", "paperwork", "track", "cannot", "can't", "lose", "losing", "error", "mistake", "delay", "late", "tedious", "facing", "i face", "we face"))
+            // ── 1. Thread-aware responses first (highest priority) ────────────
+
+            // Bot asked about industry → user answered → treat as business intro
+            if (ctx.BotWasAskingIndustry)
+            {
+                var matched = Industries.Where(i => i.MatchesMessage(msg)).ToList();
+                if (matched.Count > 0) return BuildSolutionResponse(matched, msg, ctx);
+                // No industry keyword, but they described their business
+                if (msg.Length > 5)
+                {
+                    // Check if they mentioned any modules
+                    var mods = ModuleDetector.DetectModules(msg);
+                    if (mods.Count > 0)
+                    {
+                        var est = BuildInlineEstimate(mods, ctx.KnownIndustries, ctx);
+                        return est.Length > 0
+                            ? $"Got it! For a system handling **{string.Join(", ", mods.Take(3).Select(m => PricingEngine.Modules.TryGetValue(m, out var i) ? i.Label : m))}**:\n\n{est}\n\nCan you tell me more about what type of business this is for? That helps me tailor the recommendation."
+                            : $"Thanks for that. What type of business is this for? (e.g. retail, restaurant, clinic, school, manufacturing, etc.) — I'll suggest the right system and give you a price.";
+                    }
+                    return $"Thanks! Could you tell me a bit more — **what type of business** do you run? (e.g. shop, factory, clinic, restaurant, school)\n\nThat'll help me give you a specific recommendation with pricing.";
+                }
+            }
+
+            // Bot was asking which features → user responded → build estimate from their answer
+            if (ctx.BotWasAskingFeatures)
+            {
+                var newModules = ModuleDetector.DetectModules(msg);
+                var allModules = ctx.MentionedModules.Concat(newModules).Distinct().ToList();
+                if (allModules.Count > 0)
+                {
+                    var platforms = ModuleDetector.DetectPlatformKeys(ctx.CombinedUserText, ctx.KnownIndustries, allModules);
+                    var lineItems = platforms.Concat(allModules).Distinct().ToList();
+                    return BuildDetailedEstimate(lineItems, ctx);
+                }
+                // No modules detected from their answer — continue naturally
                 return HandleProblem(msg, ctx);
-            if (Has(msg, "feature", "functionality", "what does it include", "what will it have", "tell me more", "more details", "elaborate", "explain", "what else", "anything else", "other features", "what about", "what all", "specifications", "modules", "capabilities", "what can", "does it include", "will it have"))
-                return HandleFeatureInquiry(msg, ctx);
-            if (Has(msg, "support", "maintenance", "after delivery", "post launch", "bug", "update", "warranty", "service after", "amc"))
-                return SupportInfo();
-            if (Has(msg, "process", "how do you work", "how does it work", "steps", "workflow", "methodology", "procedure"))
-                return HowItWorks();
-            if (Has(msg, "technology", "tech stack", "framework", "language", "built with", "developed with"))
-                return TechnologyInfo();
-            if (Has(msg, "testimonial", "review", "client", "feedback", "success", "past work", "portfolio", "who have you worked"))
-                return Testimonials();
-            if (Has(msg, "contact", "reach", "phone", "email", "call", "whatsapp", "address", "consult", "book a call", "schedule", "consultation", "get started", "start"))
-                return ContactInfo();
-            if (Has(msg, "yes", "sure", "ok", "okay", "go ahead", "sounds good", "definitely", "of course", "please", "yep", "yeah", "absolutely"))
+            }
+
+            // Bot just gave estimate → user affirmed → move to consultation
+            if (ctx.BotJustGaveEstimate && Has(msg, "yes", "ok", "okay", "sure", "sounds good", "great",
+                "perfect", "alright", "go ahead", "start", "let's go", "proceed", "interested", "want to"))
                 return HandleAffirmation(ctx);
 
-            // If industry or module info was mentioned, treat as additional context for an existing conversation
+            // Bot just listed features → user asks price → give detailed estimate
+            if (ctx.BotJustGaveFeatureList && Has(msg, "how much", "cost", "price", "₹", "estimate", "budget", "quote", "charges"))
+                return HandlePrice(msg, ctx);
+
+            // ── 2. Explicit topic keywords ────────────────────────────────────
+            if (Has(msg, "how much", "cost", "price", "pricing", "rate", "charges", "fee", "quote", "budget",
+                "₹", "inr", "rupee", "affordable", "expensive", "estimate", "investment", "breakdown", "ballpark"))
+                return HandlePrice(msg, ctx);
+            if (Has(msg, "how long", "timeline", "duration", "how many days", "how many weeks",
+                "how many months", "when will", "delivery time", "how quickly", "turnaround"))
+                return HandleTimeline(ctx);
+            if (Has(msg, "problem", "issue", "challenge", "difficulty", "struggle", "trouble", "slow",
+                "manual", "paperwork", "track", "cannot", "can't", "lose", "losing", "error",
+                "mistake", "delay", "late", "tedious", "i face", "we face", "not efficient"))
+                return HandleProblem(msg, ctx);
+            if (Has(msg, "feature", "functionality", "what does it include", "what will it have",
+                "tell me more", "more details", "elaborate", "what else", "other features",
+                "modules", "capabilities", "does it include", "will it have", "can it do",
+                "what all", "full list", "what's included"))
+                return HandleFeatureInquiry(msg, ctx);
+            if (Has(msg, "support", "maintenance", "after delivery", "post launch", "bug fix",
+                "update", "warranty", "ongoing", "amc"))
+                return SupportInfo();
+            if (Has(msg, "how do you work", "how does it work", "your process", "steps involved",
+                "methodology", "project flow", "how you build"))
+                return HowItWorks();
+            if (Has(msg, "technology", "tech stack", "framework", "language", "built with",
+                "what technology", "what platform"))
+                return TechnologyInfo();
+            if (Has(msg, "testimonial", "review", "client", "feedback", "success story",
+                "case study", "past work", "portfolio", "previous client"))
+                return Testimonials();
+            if (Has(msg, "contact", "reach you", "phone", "email", "call", "whatsapp",
+                "address", "consult", "book a call", "schedule", "consultation", "get started"))
+                return ContactInfo();
+            if (Has(msg, "yes", "sure", "ok", "okay", "go ahead", "sounds good", "definitely",
+                "of course", "please", "yep", "yeah", "absolutely", "let's do it", "i'm in"))
+                return HandleAffirmation(ctx);
+
+            // ── 3. New industry or modules mentioned mid-conversation ─────────
             var newIndustries = Industries.Where(i => i.MatchesMessage(msg)).ToList();
             if (newIndustries.Count > 0) return BuildSolutionResponse(newIndustries, msg, ctx);
 
-            var newModules = ModuleDetector.DetectModules(msg);
-            if (newModules.Count > 0 && ctx.HasBusinessContext)
+            var addedModules = ModuleDetector.DetectModules(msg);
+            if (addedModules.Count > 0 && ctx.HasBusinessContext)
             {
-                var allModules = ctx.MentionedModules.Concat(newModules).Distinct().ToList();
-                return BuildInlineEstimate(allModules, ctx.KnownIndustries, ctx) is var est && est.Length > 0
-                    ? est + "\n\nSay **\"full breakdown\"** to see each component priced individually."
-                    : HandleFeatureInquiry(msg, ctx);
+                var allModules = ctx.MentionedModules.Concat(addedModules).Distinct().ToList();
+                var ind = ctx.KnownIndustries.FirstOrDefault();
+                string addedNames = string.Join(", ", addedModules.Take(3).Select(m =>
+                    PricingEngine.Modules.TryGetValue(m, out var info) ? info.Label : m));
+                string lbl = ind != null ? $"your {ind.Label} system" : "your system";
+
+                var est = BuildInlineEstimate(allModules, ctx.KnownIndustries, ctx);
+                if (est.Length > 0)
+                    return $"Adding **{addedNames}** to {lbl}:\n\n{est}\n\nWant the full itemised breakdown, or anything else to add?";
+                return HandleFeatureInquiry(msg, ctx);
             }
 
+            // ── 4. Contextual fallback ────────────────────────────────────────
             if (ctx.HasBusinessContext)
             {
                 var ind = ctx.KnownIndustries.FirstOrDefault();
-                string lbl = ind != null ? $"your {ind.Emoji} **{ind.Label}** solution" : "your project";
-                return $"Got it! For {lbl}, what would you like to explore next?\n\n" +
-                       "• **\"What features will it have?\"**\n" +
-                       "• **\"How much will it cost?\"**\n" +
-                       "• **\"How long will it take?\"**\n" +
-                       "• **\"How do I get started?\"**";
+                string lbl = ind != null ? $"your {ind.Emoji} **{ind.Label}**" : "your";
+
+                // If they said something that doesn't match any keyword, engage naturally
+                if (msg.Length > 4)
+                    return $"I want to make sure I give you the right answer for {lbl} business. Could you clarify — are you asking about:\n\n" +
+                           "• **Features** the system should have?\n" +
+                           "• **Cost** or pricing?\n" +
+                           "• **Timeline** for development?\n" +
+                           "• Something specific about how it works?";
             }
 
             return HandleUnknown(msg, ctx);
@@ -938,10 +1098,28 @@ namespace Website.Services
 
         private string HandleAffirmation(SessionContext ctx)
         {
-            // User said yes/ok — continue from where we are
-            if (ctx.PriceAlreadyGiven)
-                return "Great! The next step is a free consultation with our team — no commitment needed. Just **fill the Contact form** on this page and we'll reach out within 24 hours with a full written proposal. 📞\n\nAnything else you want to know before you reach out?";
+            var ind = ctx.KnownIndustries.FirstOrDefault();
+            string lbl = ind != null ? $"your {ind.Emoji} **{ind.Label}**" : "your";
 
+            // After estimate was given → push toward consultation
+            if (ctx.BotJustGaveEstimate || ctx.PriceAlreadyGiven)
+                return $"Perfect! The next step is a **free consultation** with our team — takes about 20–30 minutes, and you get a written proposal with exact pricing and scope.\n\n" +
+                       $"Just **scroll down to the Contact section** on this page and fill in your details. We'll reach back within 24 hours via call or WhatsApp. 📞\n\n" +
+                       $"Is there anything else you'd like to know about {lbl} project before reaching out?";
+
+            // After feature list → offer to calculate cost
+            if (ctx.BotJustGaveFeatureList)
+            {
+                var allModules = ctx.MentionedModules.Count > 0
+                    ? ctx.MentionedModules
+                    : ModuleDetector.DetectModules(ctx.CombinedUserText);
+                var platforms = ModuleDetector.DetectPlatformKeys(ctx.CombinedUserText, ctx.KnownIndustries, allModules);
+                var lineItems = platforms.Concat(allModules).Distinct().ToList();
+                if (lineItems.Count >= 1)
+                    return BuildDetailedEstimate(lineItems, ctx);
+            }
+
+            // Context exists but no specific state → offer choices naturally
             if (ctx.HasBusinessContext)
             {
                 var allModules = ctx.MentionedModules.Count > 0
@@ -955,7 +1133,7 @@ namespace Website.Services
                 return AskForFeaturesClarification(ctx);
             }
 
-            return "Sure! Tell me a bit about your business and what you're trying to automate or improve — I'll take it from there.";
+            return "Sure! Tell me about your business — what you do, how many people use it, and what you'd like the software to handle — and I'll put together a recommendation with pricing for you.";
         }
 
         private string HandleServiceInquiry(string msg, SessionContext ctx)
