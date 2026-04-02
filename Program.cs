@@ -3,6 +3,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.WebHost.UseUrls("http://0.0.0.0:5000");
 
 builder.Services.AddControllersWithViews();
+builder.Services.AddSingleton<Website.Services.ChatbotService>();
 
 var app = builder.Build();
 

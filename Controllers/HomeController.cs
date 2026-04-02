@@ -1,6 +1,7 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using System.Diagnostics;
 using Website.Models;
+using Website.Services;
 using System.Text.Json;
 using System.Text;
 
@@ -10,11 +11,12 @@ namespace Website.Controllers
     {
         private readonly ILogger<HomeController> _logger;
         private readonly string _contactDataPath;
+        private readonly ChatbotService _chatbot;
 
-        public HomeController(ILogger<HomeController> logger)
+        public HomeController(ILogger<HomeController> logger, ChatbotService chatbot)
         {
             _logger = logger;
-            // Store contacts.json in wwwroot
+            _chatbot = chatbot;
             _contactDataPath = Path.Combine("wwwroot", "contacts.json");
         }
 
@@ -33,17 +35,24 @@ namespace Website.Controllers
                 {
                     var json = System.IO.File.ReadAllText(_contactDataPath);
                     if (!string.IsNullOrWhiteSpace(json))
-                    {
                         contacts = JsonSerializer.Deserialize<List<ContactFormModel>>(json) ?? new();
-                    }
                 }
                 contacts.Add(model);
                 var updatedJson = JsonSerializer.Serialize(contacts, new JsonSerializerOptions { WriteIndented = true });
                 System.IO.File.WriteAllText(_contactDataPath, updatedJson, Encoding.UTF8);
                 return Json(new { success = true });
             }
-            // Optionally return validation errors
             return BadRequest(ModelState);
+        }
+
+        [HttpPost]
+        public IActionResult Chat([FromBody] ChatRequest request)
+        {
+            if (string.IsNullOrWhiteSpace(request?.Message))
+                return Json(new { reply = "Please type a message." });
+
+            var reply = _chatbot.GetResponse(request.Message);
+            return Json(new { reply });
         }
 
         public IActionResult Privacy()
@@ -56,5 +65,10 @@ namespace Website.Controllers
         {
             return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
         }
+    }
+
+    public class ChatRequest
+    {
+        public string? Message { get; set; }
     }
 }
