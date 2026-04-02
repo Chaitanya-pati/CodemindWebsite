@@ -380,9 +380,38 @@ namespace Website.Services
         private static readonly List<ConversationLog> _logs = new();
         private static readonly object _lock = new();
 
-        // ── Semantic Memory store ────────────────────────────────────────────
-        public static readonly List<SemanticMemory> Memory = new();
+        // ── Semantic Memory store (file-backed) ──────────────────────────────
+        private static readonly string _memoryFilePath =
+            Path.Combine(AppContext.BaseDirectory, "wwwroot", "semantic_memory.json");
+
+        public static readonly List<SemanticMemory> Memory = LoadMemoryFromFile();
         private static readonly object _memLock = new();
+
+        private static List<SemanticMemory> LoadMemoryFromFile()
+        {
+            try
+            {
+                if (File.Exists(_memoryFilePath))
+                {
+                    var json = File.ReadAllText(_memoryFilePath);
+                    var loaded = System.Text.Json.JsonSerializer.Deserialize<List<SemanticMemory>>(json);
+                    return loaded ?? new();
+                }
+            }
+            catch { /* corrupt file — start fresh */ }
+            return new();
+        }
+
+        private static void SaveMemoryToFile()
+        {
+            try
+            {
+                var json = System.Text.Json.JsonSerializer.Serialize(Memory,
+                    new System.Text.Json.JsonSerializerOptions { WriteIndented = false });
+                File.WriteAllText(_memoryFilePath, json);
+            }
+            catch { /* ignore write errors — in-memory still works */ }
+        }
 
         public static void StoreMemory(string userMessage, string botResponse,
             string intent, int convScore)
@@ -398,6 +427,8 @@ namespace Website.Services
                 });
                 if (Memory.Count > 500)
                     Memory.RemoveAt(0);
+
+                SaveMemoryToFile();
             }
         }
 
