@@ -638,19 +638,24 @@ namespace Website.Services
         {
             var platforms = new List<string>();
 
-            bool wantsAndroid = Has(combinedText, "android", "mobile app", "phone app", "app for customer", "play store", "smartphone app", "flutter");
-            bool wantsWeb = Has(combinedText, "website", "web portal", "online portal", "web app", "e-commerce", "ecommerce", "online store", "booking website", "web-based");
-            bool wantsDesktop = Has(combinedText, "desktop", "computer software", "windows", "erp", "billing software", "pc software", "offline software", "installed software");
-            bool wantsIoT = Has(combinedText, "iot", "sensor", "machine monitor", "remote monitor", "smart device", "automation", "connected device");
+            bool wantsAndroid   = Has(combinedText, "android", "mobile app", "phone app", "app for customer", "play store", "smartphone app", "flutter");
+            bool wantsEcommerce = Has(combinedText, "ecommerce", "e-commerce", "e commerce", "online store", "online shop", "sell online", "ecommerce website", "online selling", "sell products online");
+            bool wantsWeb       = Has(combinedText, "website", "web portal", "online portal", "web app", "booking website", "web-based");
+            bool wantsDesktop   = Has(combinedText, "desktop", "computer software", "windows", "erp", "billing software", "pc software", "offline software", "installed software");
+            bool wantsIoT       = Has(combinedText, "iot", "sensor", "machine monitor", "remote monitor", "smart device", "automation", "connected device");
             bool wantsMarketing = Has(combinedText, "seo", "digital marketing", "social media", "google ads", "marketing", "google ranking");
 
             bool hasBilling = moduleKeys.Contains("billing") || moduleKeys.Contains("pos");
-            bool hasOnline = moduleKeys.Contains("online_ordering") || moduleKeys.Contains("booking_module") || moduleKeys.Contains("payment_gateway");
-            bool hasField = moduleKeys.Contains("gps_tracking") || moduleKeys.Contains("route_optimisation");
+            bool hasOnline  = moduleKeys.Contains("online_ordering") || moduleKeys.Contains("booking_module") || moduleKeys.Contains("payment_gateway");
+            bool hasField   = moduleKeys.Contains("gps_tracking") || moduleKeys.Contains("route_optimisation");
 
             if (wantsAndroid || (hasField && !wantsDesktop))
                 platforms.Add(hasBilling ? "android_advanced" : "android_basic");
-            if (wantsWeb || hasOnline)
+
+            // E-Commerce always gets its own dedicated module — never a booking portal
+            if (wantsEcommerce)
+                platforms.Add("ecommerce_website");
+            else if (wantsWeb || hasOnline)
                 platforms.Add(moduleKeys.Contains("payment_gateway") ? "ecommerce_website" : "booking_portal");
             if (wantsDesktop || (hasBilling && !wantsWeb && !wantsAndroid))
                 platforms.Add(moduleKeys.Count >= 5 ? "desktop_erp" : "desktop_basic");
@@ -1500,11 +1505,11 @@ namespace Website.Services
             sb.AppendLine("✓ 6 months of post-delivery bug support, free");
             sb.AppendLine("✓ Complete source code + documentation");
 
-            sb.AppendLine("\n**What could move the number:**");
-            sb.AppendLine("• Adding more modules — each major one adds ₹8K–₹25K");
-            sb.AppendLine("• More user roles or complex approval flows — +10–25%");
-            sb.AppendLine("• Integrations like Tally, payment gateways, WhatsApp API — ₹5K–₹20K each");
-            sb.AppendLine("• Urgent delivery (under 4 weeks) — +15–20%");
+            sb.AppendLine("\n**What can change the final price:**");
+            sb.AppendLine("• Adding more features — each major addition costs ₹8K–₹25K extra");
+            sb.AppendLine("• Multiple user roles or approval workflows — adds to development time");
+            sb.AppendLine("• Third-party connections like Tally, payment gateway, WhatsApp — ₹5K–₹20K each");
+            sb.AppendLine("• Rush delivery in under 4 weeks — costs more due to priority resourcing");
 
             sb.AppendLine("\nThis is a working estimate. For a finalised quote with a detailed scope document, **send us a message via the Contact form** — we'll respond within 24 hours at no charge.");
             sb.AppendLine("\nAnything you'd like to add or remove? Or want to know how long a specific part takes?");
@@ -2514,25 +2519,36 @@ namespace Website.Services
                 "That makes sense. Let's start lean."
             }));
 
+            // Pick context-appropriate "essentials" description
+            bool isEcomm   = Has(ctx.CombinedUserText, "ecommerce", "e-commerce", "online store", "sell online");
+            bool isWebsite = Has(ctx.CombinedUserText, "website", "web site") && !Has(ctx.CombinedUserText, "android", "mobile app");
+            bool isClinic  = ind != null && (ind.Label.Contains("Health") || ind.Label.Contains("Clinic"));
+            bool isSchool  = ind != null && (ind.Label.Contains("Edu") || ind.Label.Contains("School") || ind.Label.Contains("Coach"));
+
+            string essentials = isEcomm   ? "product listing, shopping cart, and payment gateway"
+                              : isWebsite ? "home page, services page, contact form, and WhatsApp button"
+                              : isClinic  ? "patient registration, appointment booking, and billing"
+                              : isSchool  ? "student records, fee collection, and attendance"
+                              : "billing, basic inventory, and reporting";
+
             if (minK > 0)
             {
-                // Offer a reduced minimum scope
                 int reducedMin = (int)(minK * 0.7);
                 int reducedMax = (int)(maxK * 0.8);
                 sb.AppendLine($"\nFor a leaner version of {bizLabel}, you're looking at **₹{reducedMin}K – ₹{reducedMax}K**.");
-                sb.AppendLine("\nThis would cover the essentials — billing, basic inventory, and reporting — without the extras.");
+                sb.AppendLine($"\nThis covers the essentials — {essentials} — without the extras.");
             }
             else
             {
                 sb.AppendLine($"\nFor a lean, phase-one version of {bizLabel}, we can strip it down to just the essentials.");
-                sb.AppendLine("\nThat typically cuts the cost by 30–40%.");
+                sb.AppendLine($"\nThat means {essentials} to start with. You can always expand later.");
             }
 
             sb.AppendLine(Pick(new[]
             {
-                "\n\nWe can always add more modules later as your business grows — start simple, scale up.",
-                "\n\nThe approach most clients take: start with billing + inventory, then add payroll and reports after 3 months.",
-                "\n\nNo need to buy everything at once. What's the one thing you can't run the business without?"
+                "\n\nYou can add more features later as your business grows — start simple, scale up.",
+                "\n\nMost clients start with the core and add more after 2–3 months once they see results.",
+                "\n\nNo need to buy everything at once. What's the one thing you cannot run the business without?"
             }));
 
             return sb.ToString().Trim();

@@ -1,0 +1,52 @@
+Hello! Welcome to CodeMind. What kind of business do you run? Describe it in a few words and I'll suggest the right solution with a cost estimate.
+I have a clothes shop
+Got it!
+
+🏪 Makes sense. We've worked with a lot of Retail & Shop businesses.
+
+A POS + Inventory System with barcode scanning lets you bill in seconds, track stock, and generate daily reports automatically.
+
+Single shop or multiple outlets? That affects the setup.
+I want to start my e-commerce website
+Here's what I'm thinking…
+
+🛒 Perfect — E-Commerce is one of our core areas.
+
+Here's what most businesses like yours start with:
+
+Do you have an idea on budget, or want me to suggest a starting point?
+tell me your cost
+Alright — based on everything you've told me about 🛒 E-Commerce, here's my estimate:
+
+What's included:
+
+  • Online Booking / Reservation Portal — ₹35K–₹100K (7 weeks)
+
+💰 Total Investment: ₹35K – ₹100K
+⏱️ Delivery in approximately 9 weeks
+
+Every project includes:
+✓ 100% custom development — built for your exact workflow
+✓ Full testing and quality assurance before handover
+✓ Staff training until your team is comfortable
+✓ 6 months of post-delivery bug support, free
+✓ Complete source code + documentation
+
+What could move the number:
+• Adding more modules — each major one adds ₹8K–₹25K
+• More user roles or complex approval flows — +10–25%
+• Integrations like Tally, payment gateways, WhatsApp API — ₹5K–₹20K each
+• Urgent delivery (under 4 weeks) — +15–20%
+
+This is a working estimate. For a finalised quote with a detailed scope document, send us a message via the Contact form — we'll respond within 24 hours at no charge.
+
+Anything you'd like to add or remove? Or want to know how long a specific part takes?
+I want basic e-commers website
+That makes sense. Let's start lean.
+
+For a leaner version of your E-Commerce system, you're looking at ₹24K – ₹80K.
+
+This would cover the essentials — billing, basic inventory, and reporting — without the extras.
+
+
+No need to buy everything at once. What's the one thing you can't run the business without?
