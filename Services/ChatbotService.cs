@@ -482,7 +482,12 @@ namespace Website.Services
             return intent switch
             {
                 Intent.Greeting => HandleGreeting(ctx),
-                Intent.Farewell => "Thank you for chatting with CodeMind! Feel free to return anytime. Have a great day! 😊",
+                Intent.Farewell => Pick(new[]
+                {
+                    "Thanks for the chat! If you ever want to explore a software solution for your business, we're always here. Take care! 😊",
+                    "Great talking with you! Come back anytime — our free consultation is always open. Have a great day!",
+                    "Thanks for stopping by! If you have more questions later, just ping us. 👋"
+                }),
                 Intent.ThankYou => HandleThankYou(ctx),
                 Intent.AboutCompany => AboutCompany(),
                 Intent.ServiceInquiry => HandleServiceInquiry(msg, ctx),
@@ -603,24 +608,30 @@ namespace Website.Services
             if (ctx.TurnCount > 0 && ctx.HasBusinessContext)
             {
                 var ind = ctx.KnownIndustries.FirstOrDefault();
-                return ind != null
-                    ? $"Welcome back! We were discussing solutions for your {ind.Emoji} **{ind.Label}** business. What would you like to know — features, pricing, timelines, or something else?"
-                    : "Welcome back! How can I help you further?";
+                if (ind != null)
+                    return $"Welcome back! We were talking about a solution for your {ind.Emoji} **{ind.Label}** business. Want to continue — features, pricing, or ready to get started?";
+                return "Welcome back! How can I help you further?";
             }
             return Pick(new[]
             {
-                "Hello! I'm CodeMind's AI assistant. Tell me about your business and I'll suggest exactly the right software solution — including real pricing!",
-                "Hi there! Welcome to CodeMind Software Solutions. What kind of business do you run? I'll tailor a recommendation just for you.",
-                "Hey! Describe your business or a problem you're facing and I'll suggest what CodeMind can build for you — with a real cost estimate."
+                "Hey! I'm CodeMind's assistant. Tell me about your business and I'll give you a tailored software recommendation — with real pricing, not just a generic range.",
+                "Hello! Welcome to CodeMind. What kind of business do you run? Describe it in a few words and I'll suggest the right solution with a cost estimate.",
+                "Hi there! I help business owners figure out what software they need and what it'll cost. What does your business do?",
+                "Hey, good to have you here! Tell me about your business — I'll recommend the right system and give you a rough budget on the spot."
             });
         }
 
         private string HandleThankYou(SessionContext ctx)
         {
             var ind = ctx.KnownIndustries.FirstOrDefault();
-            return ind != null
-                ? $"You're welcome! 😊 If you have more questions about your {ind.Emoji} **{ind.Label}** solution — features, pricing, timelines — just ask!"
-                : "You're welcome! 😊 Anything else I can help you with?";
+            if (ind != null)
+                return $"Happy to help! 😊 If you want, I can also give you a full itemised breakdown for your {ind.Emoji} **{ind.Label}** solution, or answer anything else on your mind.";
+            return Pick(new[]
+            {
+                "You're welcome! Anything else I can help you with? 😊",
+                "Glad I could help! Feel free to ask anything — about services, pricing, timelines, whatever.",
+                "Of course! Is there anything specific you'd like to explore further?"
+            });
         }
 
         private string HandleBusinessIntro(string msg, SessionContext ctx)
@@ -628,11 +639,8 @@ namespace Website.Services
             var matched = Industries.Where(i => i.MatchesMessage(msg)).ToList();
             if (matched.Count > 0) return BuildSolutionResponse(matched, msg, ctx);
 
-            return "That sounds great! To give you the most accurate recommendation (with real pricing), could you tell me:\n\n" +
-                   "1️⃣ **What industry are you in?** (retail, manufacturing, healthcare, restaurant, etc.)\n" +
-                   "2️⃣ **What's your biggest operational challenge right now?**\n" +
-                   "3️⃣ **Roughly how many staff/users will use the system?**\n\n" +
-                   "The more specific you are, the more precise the estimate!";
+            // Industry not detected — ask the single most useful clarifying question
+            return SmartClarification(msg, ctx);
         }
 
         private string HandleProblem(string msg, SessionContext ctx)
@@ -645,24 +653,43 @@ namespace Website.Services
                 : "your business";
 
             var sb = new StringBuilder();
-            sb.AppendLine($"🔍 **Understood — here's how CodeMind solves that for {bizLabel}:**\n");
+            sb.AppendLine($"That's a common challenge — and exactly what we build software to solve for {bizLabel}.\n");
 
             var solutions = ExtractSolutions(msg, industries);
-            foreach (var sol in solutions)
-                sb.AppendLine($"✓ {sol}");
+            if (solutions.Count > 0)
+            {
+                sb.AppendLine("Here's what a custom system would do for you:\n");
+                foreach (var sol in solutions)
+                    sb.AppendLine($"✓ {sol}");
+            }
 
             if (industries.Count > 0)
             {
-                sb.AppendLine($"\n**Typical {industries[0].Label} system includes:**");
-                foreach (var ex in industries[0].Examples.Take(4))
-                    sb.AppendLine($"• {ex}");
+                var ind = industries[0];
+                var insight = GetIndustryInsight(msg, ind.Label);
+                if (insight != null)
+                    sb.AppendLine($"\n💡 {insight}");
+                else
+                {
+                    sb.AppendLine($"\nFor a {ind.Label} business like yours, we'd typically include:");
+                    foreach (var ex in ind.Examples.Take(3))
+                        sb.AppendLine($"• {ex}");
+                }
             }
 
             var detectedModules = ModuleDetector.DetectModules(msg + " " + ctx.CombinedUserText);
             if (detectedModules.Count >= 2 && !ctx.PriceAlreadyGiven)
+            {
                 sb.AppendLine("\n" + BuildInlineEstimate(detectedModules, industries, ctx));
+            }
+            else if (!ctx.PriceAlreadyGiven)
+            {
+                sb.AppendLine($"\n{SmartClarification(msg, ctx, oneLiner: true)}");
+            }
             else
-                sb.AppendLine("\nWould you like a **cost estimate** or details on any of these features?");
+            {
+                sb.AppendLine("\nWant me to refine the estimate, or are you ready to talk to our team?");
+            }
 
             return sb.ToString().Trim();
         }
@@ -674,30 +701,27 @@ namespace Website.Services
             var ind = ctx.KnownIndustries[0];
             var sb = new StringBuilder();
 
-            sb.AppendLine($"{ind.Emoji} **Full Feature Set for {ind.Label} Businesses:**\n");
+            sb.AppendLine($"{ind.Emoji} **Here's what we'd build for your {ind.Label} business:**\n");
             for (int i = 0; i < ind.Examples.Length; i++)
                 sb.AppendLine($"{i + 1}. {ind.Examples[i]}");
 
-            foreach (var svcKey in ind.RecommendedServices.Take(2))
+            var detectedModules = ctx.MentionedModules.Count > 0
+                ? ctx.MentionedModules
+                : ModuleDetector.DetectModules(ctx.CombinedUserText);
+
+            if (detectedModules.Count >= 2 && !ctx.PriceAlreadyGiven)
             {
-                if (Services.TryGetValue(svcKey, out var svc))
-                {
-                    sb.AppendLine($"\n{svc.Emoji} **{svc.Title} capabilities:**");
-                    foreach (var b in svc.Bullets.Take(4))
-                        sb.AppendLine($"  • {b}");
-                }
+                sb.AppendLine("\n" + BuildInlineEstimate(detectedModules, ctx.KnownIndustries, ctx));
+            }
+            else if (!ctx.PriceAlreadyGiven)
+            {
+                sb.AppendLine("\nWant me to give you a **full cost breakdown** for all of this? Just say \"how much\" and I'll calculate it.");
+            }
+            else
+            {
+                sb.AppendLine("\nWant to add or remove anything from this list, or are you ready to get a final quote from our team?");
             }
 
-            if (!ctx.PriceAlreadyGiven)
-            {
-                var modules = ctx.MentionedModules.Count > 0
-                    ? ctx.MentionedModules
-                    : ModuleDetector.DetectModules(ctx.CombinedUserText);
-                if (modules.Count >= 2)
-                    sb.AppendLine("\n" + BuildInlineEstimate(modules, ctx.KnownIndustries, ctx));
-            }
-
-            sb.AppendLine("\nWant a **full itemised price breakdown**, or tell me which features to include?");
             return sb.ToString().Trim();
         }
 
@@ -725,22 +749,22 @@ namespace Website.Services
         {
             var sb = new StringBuilder();
             var ind = ctx.KnownIndustries.FirstOrDefault();
-            string bizLabel = ind != null ? $"{ind.Emoji} **{ind.Label}**" : "your business";
+            string bizLabel = ind != null ? $"{ind.Emoji} {ind.Label}" : "your business";
 
-            sb.AppendLine($"💰 **Custom Price Estimate for {bizLabel}**\n");
+            sb.AppendLine($"Alright — based on everything you've told me about **{bizLabel}**, here's my estimate:\n");
 
             if (ctx.BusinessScale != "small")
-                sb.AppendLine($"*Scaled for a **{ctx.BusinessScale}-scale** operation.*\n");
+                sb.AppendLine($"*(Adjusted for a {ctx.BusinessScale}-scale operation.)*\n");
 
             int branches = ctx.MentionedNumbers.Where(n => n is >= 2 and <= 20).DefaultIfEmpty(1).Max();
             if (branches > 1)
-                sb.AppendLine($"*Includes multi-branch support for **{branches} locations**.*\n");
+                sb.AppendLine($"*(Includes multi-branch support for {branches} locations.)*\n");
 
             var (tableText, totalMin, totalMax, totalWeeks) = PricingEngine.BuildEstimate(lineItems, ctx);
 
             if (!string.IsNullOrEmpty(tableText))
             {
-                sb.AppendLine("**Components included:**\n");
+                sb.AppendLine("**What's included:**\n");
                 foreach (var line in tableText.Split('\n').Where(l => l.Trim().Length > 0))
                 {
                     var parts = line.Split('|').Select(p => p.Trim()).Where(p => p.Length > 0).ToList();
@@ -753,25 +777,25 @@ namespace Website.Services
 
             if (totalMin > 0)
             {
-                sb.AppendLine($"\n**💵 Total Estimated Investment: ₹{totalMin}K – ₹{totalMax}K**");
-                sb.AppendLine($"**⏱️ Estimated Timeline: {totalWeeks} weeks**");
+                sb.AppendLine($"\n💰 **Total Investment: ₹{totalMin}K – ₹{totalMax}K**");
+                sb.AppendLine($"⏱️ **Delivery in approximately {totalWeeks} weeks**");
             }
 
-            sb.AppendLine("\n**Included in this price:**");
-            sb.AppendLine("✓ Fully custom development (no off-the-shelf product)");
-            sb.AppendLine("✓ Full testing and quality assurance");
-            sb.AppendLine("✓ Staff training and handover");
-            sb.AppendLine("✓ 6 months post-delivery support and bug fixes");
-            sb.AppendLine("✓ Complete source code and documentation");
+            sb.AppendLine("\n**Every project includes:**");
+            sb.AppendLine("✓ 100% custom development — built for your exact workflow");
+            sb.AppendLine("✓ Full testing and quality assurance before handover");
+            sb.AppendLine("✓ Staff training until your team is comfortable");
+            sb.AppendLine("✓ 6 months of post-delivery bug support, free");
+            sb.AppendLine("✓ Complete source code + documentation");
 
-            sb.AppendLine("\n**What can affect this estimate:**");
-            sb.AppendLine("• Each additional major module adds ₹8K–₹25K");
-            sb.AppendLine("• Complex workflows or extra user roles: +10–25%");
-            sb.AppendLine("• Third-party integrations (Tally, payment gateway): ₹5K–₹20K each");
-            sb.AppendLine("• Urgent/fast delivery (<4 weeks): +15–20% premium");
+            sb.AppendLine("\n**What could move the number:**");
+            sb.AppendLine("• Adding more modules — each major one adds ₹8K–₹25K");
+            sb.AppendLine("• More user roles or complex approval flows — +10–25%");
+            sb.AppendLine("• Integrations like Tally, payment gateways, WhatsApp API — ₹5K–₹20K each");
+            sb.AppendLine("• Urgent delivery (under 4 weeks) — +15–20%");
 
-            sb.AppendLine("\n📞 This is a preliminary estimate. For a final no-obligation quote, **fill the Contact form** — our team gives you a precise proposal within 24 hours, free of charge.");
-            sb.AppendLine("\nWant me to add/remove any component, or explain what any item includes?");
+            sb.AppendLine("\nThis is a working estimate. For a finalised quote with a detailed scope document, **send us a message via the Contact form** — we'll respond within 24 hours at no charge.");
+            sb.AppendLine("\nAnything you'd like to add or remove? Or want to know how long a specific part takes?");
 
             return sb.ToString().Trim();
         }
@@ -785,31 +809,32 @@ namespace Website.Services
             var (_, totalMin, totalMax, totalWeeks) = PricingEngine.BuildEstimate(lineItems, ctx);
             if (totalMin == 0) return "";
 
-            return $"💡 **Rough estimate** based on what you've described: **₹{totalMin}K – ₹{totalMax}K** in approximately **{totalWeeks} weeks**. " +
-                   "Ask me **\"show me the full price breakdown\"** for a detailed itemised estimate!";
+            return Pick(new[]
+            {
+                $"💡 Based on what you've described, you're looking at roughly **₹{totalMin}K – ₹{totalMax}K**, delivered in about **{totalWeeks} weeks**. Want me to break that down component by component?",
+                $"💡 For a system covering all of this, the typical investment is **₹{totalMin}K – ₹{totalMax}K** with a **{totalWeeks}-week** build time. Say \"show me the full breakdown\" for an itemised list.",
+                $"💡 Ballpark for what you've described: **₹{totalMin}K – ₹{totalMax}K**, done in roughly **{totalWeeks} weeks**. Want the detailed breakdown?"
+            });
         }
 
         private string AskForFeaturesClarification(SessionContext ctx)
         {
             var ind = ctx.KnownIndustries[0];
-            return $"To give you an accurate price for your {ind.Emoji} **{ind.Label}** software, I need to know the scope.\n\n" +
-                   $"Which of these do you need?\n\n" +
-                   string.Join("\n", ind.Examples.Take(6).Select((e, i) => $"{(char)('A' + i)}) {e}")) +
-                   $"\n\nAlso helpful:\n" +
-                   $"• **How many staff** will use it?\n" +
-                   $"• **Single location or multiple branches?**\n" +
-                   $"• **Mobile app** needed, or desktop/web only?\n\n" +
-                   $"Once I know this, I'll give you a real itemised number — not just a generic range!";
+            // Ask the single most useful question to unlock the estimate
+            return $"To give you a real number for your {ind.Emoji} **{ind.Label}** system, I just need one thing:\n\n" +
+                   $"**What's the main thing you want the system to handle?**\n\n" +
+                   string.Join("\n", ind.Examples.Take(5).Select((e, i) => $"{(char)('A' + i)}) {e}")) +
+                   $"\n\nPick one or a few, and I'll calculate a specific price for exactly that scope!";
         }
 
         private string GenericPricingGuide() =>
-            "💰 **CodeMind Pricing Guide**\n\n" +
-            "Pricing depends on the features you need. Here's a broad range:\n\n" +
+            "Happy to give you a number — I just need to know a little about what you need.\n\n" +
+            "Here's how pricing works at CodeMind:\n\n" +
             "🖥️ **Desktop / Management Software**\n" +
-            "  • Basic billing or booking: **₹20K – ₹60K** (3–5 weeks)\n" +
+            "  • Basic billing or booking system: **₹20K – ₹60K** (3–5 weeks)\n" +
             "  • Multi-module management system: **₹60K – ₹1.5L** (6–12 weeks)\n" +
             "  • Full ERP: **₹1.5L – ₹5L** (3–6 months)\n\n" +
-            "📱 **Android Mobile App**\n" +
+            "📱 **Android / Mobile App**\n" +
             "  • Simple utility app: **₹30K – ₹80K** (6–8 weeks)\n" +
             "  • Feature-rich business app: **₹80K – ₹3L** (3–5 months)\n\n" +
             "🌐 **Website / Web Portal**\n" +
@@ -817,7 +842,7 @@ namespace Website.Services
             "  • E-commerce / booking portal: **₹40K – ₹1.5L** (6–10 weeks)\n\n" +
             "📡 **IoT / Automation**: **₹40K – ₹4L** depending on scale\n" +
             "📣 **Digital Marketing**: from **₹8K/month**\n\n" +
-            "💡 **For a precise estimate** — tell me your industry + what features you need, and I'll give you a specific itemised quote right here in chat!";
+            "**Tell me what kind of business you run and what you want the system to do** — I'll give you a specific number, not just a range.";
 
         private string HandleTimeline(SessionContext ctx)
         {
@@ -826,8 +851,6 @@ namespace Website.Services
             if (ctx.HasBusinessContext)
             {
                 var ind = ctx.KnownIndustries[0];
-                sb.AppendLine($"⏱️ **Timeline Estimate for {ind.Emoji} {ind.Label}:**\n");
-
                 var modules = ctx.MentionedModules.Count > 0 ? ctx.MentionedModules : ModuleDetector.DetectModules(ctx.CombinedUserText);
                 var platforms = ModuleDetector.DetectPlatformKeys(ctx.CombinedUserText, ctx.KnownIndustries, modules);
                 var allItems = platforms.Concat(modules).Distinct().ToList();
@@ -836,64 +859,103 @@ namespace Website.Services
                 {
                     var (_, _, _, totalWeeks) = PricingEngine.BuildEstimate(allItems, ctx);
                     if (totalWeeks > 0)
-                        sb.AppendLine($"Based on what you've described, your solution would take approximately **{totalWeeks} weeks** to build.\n");
+                    {
+                        sb.AppendLine($"For your {ind.Emoji} **{ind.Label}** system, based on what you've described — you're looking at roughly **{totalWeeks} weeks** from kick-off to go-live.\n");
+                        sb.AppendLine("That breaks down as:\n");
+                        sb.AppendLine("1. **Consultation + scoping** — 2–4 days");
+                        sb.AppendLine("2. **Wireframes + proposal** — 3–5 days");
+                        sb.AppendLine($"3. **Development with weekly demos** — {Math.Max(1, (int)totalWeeks - 3)} weeks");
+                        sb.AppendLine("4. **Testing, revisions, handover** — 1–2 weeks");
+                        sb.AppendLine("5. **Staff training + go-live** — 2–5 days\n");
+                        sb.AppendLine("Need it faster? We can discuss priority delivery. Want a cost estimate too?");
+                        return sb.ToString().Trim();
+                    }
                 }
             }
-            else
-                sb.AppendLine("⏱️ **Development Timelines — CodeMind:**\n");
 
-            sb.AppendLine("General timelines:\n");
-            sb.AppendLine("• Basic billing / booking system: **3–5 weeks**");
+            sb.AppendLine("Here's a general idea of build times:\n");
+            sb.AppendLine("• Simple billing or booking system: **3–5 weeks**");
             sb.AppendLine("• Android mobile app: **6–12 weeks**");
             sb.AppendLine("• Business website: **2–4 weeks**");
-            sb.AppendLine("• E-commerce store: **6–10 weeks**");
+            sb.AppendLine("• E-commerce / booking portal: **6–10 weeks**");
             sb.AppendLine("• Full management system: **10–20 weeks**");
             sb.AppendLine("• Full ERP: **3–6 months**\n");
-            sb.AppendLine("**Our process:**");
-            sb.AppendLine("1. Free consultation & requirements (1–2 days)");
-            sb.AppendLine("2. Proposal + wireframes (3–5 days)");
-            sb.AppendLine("3. Development with weekly demos");
-            sb.AppendLine("4. Testing, feedback & revisions");
-            sb.AppendLine("5. Delivery, training & go-live\n");
-            sb.AppendLine("Want me to estimate the timeline for your specific requirements?");
+            sb.AppendLine("Tell me about your business and I'll give you a more specific estimate for your exact requirements.");
 
             return sb.ToString().Trim();
         }
 
         private string HandleFollowUp(string msg, SessionContext ctx)
         {
+            // Route to the right handler if the message is clearly about a specific topic
             if (Has(msg, "how much", "cost", "price", "pricing", "rate", "charges", "fee", "quote", "budget", "₹", "inr", "rupee", "affordable", "expensive", "estimate", "investment", "breakdown", "itemis", "itemiz", "ballpark"))
                 return HandlePrice(msg, ctx);
-            if (Has(msg, "how long", "timeline", "duration", "days", "weeks", "months", "when", "delivery", "how quickly", "fast", "quick", "turnaround"))
+            if (Has(msg, "how long", "timeline", "duration", "days", "weeks", "months", "when will", "delivery", "how quickly", "fast", "quick", "turnaround"))
                 return HandleTimeline(ctx);
             if (Has(msg, "problem", "issue", "challenge", "difficulty", "struggle", "trouble", "slow", "manual", "paperwork", "track", "cannot", "can't", "lose", "losing", "error", "mistake", "delay", "late", "tedious", "facing", "i face", "we face"))
                 return HandleProblem(msg, ctx);
             if (Has(msg, "feature", "functionality", "what does it include", "what will it have", "tell me more", "more details", "elaborate", "explain", "what else", "anything else", "other features", "what about", "what all", "specifications", "modules", "capabilities", "what can", "does it include", "will it have"))
                 return HandleFeatureInquiry(msg, ctx);
-            if (Has(msg, "support", "maintenance", "after", "post", "bug", "update", "upgrade", "warranty", "service after", "amc"))
+            if (Has(msg, "support", "maintenance", "after delivery", "post launch", "bug", "update", "warranty", "service after", "amc"))
                 return SupportInfo();
-            if (Has(msg, "process", "how do you", "how does", "steps", "workflow", "methodology", "your process"))
+            if (Has(msg, "process", "how do you work", "how does it work", "steps", "workflow", "methodology", "procedure"))
                 return HowItWorks();
-            if (Has(msg, "technology", "tech", "framework", "language", "built with", "developed with", "what technology"))
+            if (Has(msg, "technology", "tech stack", "framework", "language", "built with", "developed with"))
                 return TechnologyInfo();
-            if (Has(msg, "testimonial", "review", "client", "feedback", "success", "case", "who have you", "past", "portfolio"))
+            if (Has(msg, "testimonial", "review", "client", "feedback", "success", "past work", "portfolio", "who have you worked"))
                 return Testimonials();
-            if (Has(msg, "contact", "reach", "phone", "email", "call", "whatsapp", "address", "consult", "book", "schedule", "meeting", "consultation"))
+            if (Has(msg, "contact", "reach", "phone", "email", "call", "whatsapp", "address", "consult", "book a call", "schedule", "consultation", "get started", "start"))
                 return ContactInfo();
+            if (Has(msg, "yes", "sure", "ok", "okay", "go ahead", "sounds good", "definitely", "of course", "please", "yep", "yeah", "absolutely"))
+                return HandleAffirmation(ctx);
+
+            // If industry or module info was mentioned, treat as additional context for an existing conversation
+            var newIndustries = Industries.Where(i => i.MatchesMessage(msg)).ToList();
+            if (newIndustries.Count > 0) return BuildSolutionResponse(newIndustries, msg, ctx);
+
+            var newModules = ModuleDetector.DetectModules(msg);
+            if (newModules.Count > 0 && ctx.HasBusinessContext)
+            {
+                var allModules = ctx.MentionedModules.Concat(newModules).Distinct().ToList();
+                return BuildInlineEstimate(allModules, ctx.KnownIndustries, ctx) is var est && est.Length > 0
+                    ? est + "\n\nSay **\"full breakdown\"** to see each component priced individually."
+                    : HandleFeatureInquiry(msg, ctx);
+            }
 
             if (ctx.HasBusinessContext)
             {
                 var ind = ctx.KnownIndustries.FirstOrDefault();
-                string lbl = ind != null ? $"{ind.Emoji} **{ind.Label}**" : "your business";
-                return $"I'm here to help with your {lbl} solution! You can ask:\n\n" +
-                       "• 📋 **\"What features will it include?\"**\n" +
-                       "• 💰 **\"How much will it cost?\"** — itemised estimate\n" +
-                       "• ⏱️ **\"How long will it take?\"**\n" +
-                       "• 🔍 **Describe a specific problem** — I'll explain how we solve it\n" +
-                       "• 📞 **\"How do I get started?\"**";
+                string lbl = ind != null ? $"your {ind.Emoji} **{ind.Label}** solution" : "your project";
+                return $"Got it! For {lbl}, what would you like to explore next?\n\n" +
+                       "• **\"What features will it have?\"**\n" +
+                       "• **\"How much will it cost?\"**\n" +
+                       "• **\"How long will it take?\"**\n" +
+                       "• **\"How do I get started?\"**";
             }
 
             return HandleUnknown(msg, ctx);
+        }
+
+        private string HandleAffirmation(SessionContext ctx)
+        {
+            // User said yes/ok — continue from where we are
+            if (ctx.PriceAlreadyGiven)
+                return "Great! The next step is a free consultation with our team — no commitment needed. Just **fill the Contact form** on this page and we'll reach out within 24 hours with a full written proposal. 📞\n\nAnything else you want to know before you reach out?";
+
+            if (ctx.HasBusinessContext)
+            {
+                var allModules = ctx.MentionedModules.Count > 0
+                    ? ctx.MentionedModules
+                    : ModuleDetector.DetectModules(ctx.CombinedUserText);
+                var platforms = ModuleDetector.DetectPlatformKeys(ctx.CombinedUserText, ctx.KnownIndustries, allModules);
+                var lineItems = platforms.Concat(allModules).Distinct().ToList();
+                if (lineItems.Count >= 1)
+                    return BuildDetailedEstimate(lineItems, ctx);
+
+                return AskForFeaturesClarification(ctx);
+            }
+
+            return "Sure! Tell me a bit about your business and what you're trying to automate or improve — I'll take it from there.";
         }
 
         private string HandleServiceInquiry(string msg, SessionContext ctx)
@@ -917,25 +979,65 @@ namespace Website.Services
             if (matched.Count > 0) return BuildSolutionResponse(matched, msg, ctx);
             if (ctx.HasBusinessContext) return HandleFollowUp(msg, ctx);
 
-            string topic = "";
-            if (Has(msg, "app", "application", "software", "system", "platform", "tool", "solution", "program")) topic = "software solution";
-            else if (Has(msg, "online", "website", "digital", "internet")) topic = "web solution";
-            else if (Has(msg, "manage", "management", "track", "tracking", "monitor")) topic = "management system";
-            else if (Has(msg, "automate", "automation", "automatic")) topic = "automation solution";
+            // Check if they're describing a need or problem without naming their industry
+            var detectedModules = ModuleDetector.DetectModules(msg);
+            if (detectedModules.Count >= 2)
+            {
+                var est = BuildInlineEstimate(detectedModules, new(), ctx);
+                if (est.Length > 0)
+                    return $"Sounds like you need a system with **{string.Join(", ", detectedModules.Take(3).Select(m => PricingEngine.Modules.TryGetValue(m, out var info) ? info.Label : m))}**.\n\n" +
+                           est + "\n\nTell me what kind of business this is for and I can give you the full itemised breakdown!";
+            }
 
-            if (!string.IsNullOrEmpty(topic))
-                return $"Sounds like you need a **{topic}**! CodeMind builds custom software for all business types.\n\n" +
-                       "To give you the best recommendation with real pricing, tell me:\n" +
-                       "• **What type of business** do you run?\n" +
-                       "• **What specific problem** are you solving?\n\n" +
-                       "💡 *Example: \"I run a retail shop and struggle with billing and stock tracking\"*";
+            if (Has(msg, "app", "application", "software", "system", "platform", "solution", "program"))
+                return "Sounds like you're looking for a custom software solution! Tell me what your business does and what problem you're trying to solve — I'll suggest exactly what to build and give you a cost estimate on the spot.";
 
-            return "I'm CodeMind's AI assistant — here to help you find the right software! 😊\n\n" +
-                   "Try asking:\n" +
-                   "• **\"I have a [business type], how can you help?\"**\n" +
-                   "• **\"What does a billing system cost?\"**\n" +
-                   "• **\"I struggle with tracking my inventory\"**\n" +
-                   "• **\"Show me your services\"**";
+            if (Has(msg, "automate", "automation", "automatic", "digital", "digitise", "digitize"))
+                return "Digitising and automating business operations is exactly what we do. Tell me **what type of business you run** and which process is giving you the most trouble — I'll show you how we'd solve it and what it would cost.";
+
+            return Pick(new[]
+            {
+                "I'm CodeMind's assistant — I help business owners figure out the right software and what it'll cost. Tell me about your business and I'll take it from there! 😊",
+                "Not sure I got that — but I'm here to help! Tell me what kind of business you run and what problem you're trying to solve. I'll suggest a solution with a real price estimate.",
+                "Let me help you out! Share a bit about your business or what you need — billing, inventory, mobile app, website, anything — and I'll give you a proper recommendation."
+            });
+        }
+
+        // ─────────────────────────────────────────────────────────────────────
+        //  SMART CLARIFICATION — picks ONE most useful question
+        // ─────────────────────────────────────────────────────────────────────
+
+        private string SmartClarification(string msg, SessionContext ctx, bool oneLiner = false)
+        {
+            // If we know the industry but not the platform
+            if (ctx.KnownIndustries.Count > 0 && ctx.MentionedModules.Count == 0)
+            {
+                var ind = ctx.KnownIndustries[0];
+                if (oneLiner)
+                    return $"What's the **main thing** you want your {ind.Label} system to handle? That'll let me give you a specific price.";
+                return $"Got it — you're in {ind.Emoji} **{ind.Label}**! To give you a real price, let me ask:\n\n" +
+                       $"**What's the single most important thing you want the system to do?**\n\n" +
+                       string.Join("\n", ind.Examples.Take(5).Select((e, i) => $"• {e}")) +
+                       "\n\nJust pick the ones that apply and I'll calculate the cost!";
+            }
+
+            // If we know some modules but not the platform preference
+            if (ctx.MentionedModules.Count > 0 && ctx.KnownIndustries.Count == 0)
+            {
+                if (oneLiner)
+                    return "What type of business is this for? That helps me tailor the estimate accurately.";
+                return $"That gives me a good idea of the features you need! One quick question:\n\n" +
+                       "**What type of business do you run?** (e.g. retail, restaurant, manufacturing, school, clinic, etc.)\n\n" +
+                       "This helps me recommend the right platform and get you a more accurate price.";
+            }
+
+            // Completely cold — ask the most open-ended useful question
+            if (oneLiner)
+                return "What kind of business do you run? I can give you a specific estimate once I know.";
+
+            return "Happy to help with that! To give you a meaningful recommendation (with a real price):\n\n" +
+                   "**What type of business do you run?** Describe it in a few words — retail shop, restaurant, clinic, factory, school, logistics, whatever it is.\n\n" +
+                   "💡 *The more you tell me, the more precise the estimate I can give you.*";
         }
 
         // ─────────────────────────────────────────────────────────────────────
@@ -947,26 +1049,57 @@ namespace Website.Services
             var sb = new StringBuilder();
             var ind = industries[0];
 
-            sb.AppendLine($"{ind.Emoji} **Great! CodeMind has solid experience building software for {ind.Label} businesses.**\n");
-            sb.AppendLine($"We work with {ind.Description}.\n");
-            sb.AppendLine("**We typically build:**");
-            foreach (var ex in ind.Examples)
-                sb.AppendLine($"✓ {ex}");
-
-            sb.AppendLine("\n**Recommended approach:**");
-            foreach (var key in ind.RecommendedServices.Take(3))
-                if (Services.TryGetValue(key, out var svc))
-                    sb.AppendLine($"• {svc.Emoji} **{svc.Title}** — {svc.Bullets[0]}");
-
             var insight = GetIndustryInsight(msg, ind.Label);
+
+            sb.AppendLine(Pick(new[]
+            {
+                $"{ind.Emoji} Good — we've built systems for a lot of **{ind.Label}** businesses. Here's what typically makes sense:\n",
+                $"{ind.Emoji} We know {ind.Label} well. Here's what a custom system for your business would cover:\n",
+                $"{ind.Emoji} Perfect — {ind.Label} is one of our core areas. Let me tell you what we'd build:\n"
+            }));
+
             if (insight != null)
-                sb.AppendLine($"\n💡 **Specifically:** {insight}");
+            {
+                sb.AppendLine($"💡 {insight}\n");
+            }
+
+            sb.AppendLine("**A system for your business would typically include:**");
+            foreach (var ex in ind.Examples.Take(6))
+                sb.AppendLine($"• {ex}");
 
             var detectedModules = ModuleDetector.DetectModules(msg + " " + ctx.CombinedUserText);
-            if (detectedModules.Count >= 2)
-                sb.AppendLine("\n" + BuildInlineEstimate(detectedModules, industries, ctx));
+            var platformKeys = ModuleDetector.DetectPlatformKeys(msg + " " + ctx.CombinedUserText, industries, detectedModules);
+
+            if (detectedModules.Count >= 2 || platformKeys.Count >= 1)
+            {
+                var lineItems = platformKeys.Concat(detectedModules).Distinct().ToList();
+                var (_, totalMin, totalMax, totalWeeks) = PricingEngine.BuildEstimate(lineItems, ctx);
+                if (totalMin > 0)
+                {
+                    sb.AppendLine($"\n💰 For a system like this, you're typically looking at **₹{totalMin}K – ₹{totalMax}K**, built in about **{totalWeeks} weeks**.");
+                    sb.AppendLine("\nWant me to break that down by feature, or tell me more about your specific setup and I'll refine it?");
+                }
+                else
+                {
+                    sb.AppendLine($"\n{SmartClarification(msg, ctx, oneLiner: true)}");
+                }
+            }
             else
-                sb.AppendLine("\nTell me which features you need and I'll give you a **specific cost estimate** right here!");
+            {
+                // Give a range based on recommended platform
+                var recPlatform = ind.RecommendedServices.FirstOrDefault();
+                string rangeHint = recPlatform switch
+                {
+                    "desktop" => "typically **₹30K – ₹1.5L** depending on how many modules you need",
+                    "android" => "typically **₹40K – ₹2L** depending on features and complexity",
+                    "web" => "typically **₹15K – ₹1.5L** depending on the type of portal",
+                    "iot" => "typically **₹50K – ₹4L** depending on scale and sensors",
+                    "marketing" => "typically **₹8K – ₹25K per month** depending on channels",
+                    _ => "typically **₹30K – ₹1.5L** depending on scope"
+                };
+                sb.AppendLine($"\n💰 Cost-wise, a {ind.Label} system is {rangeHint}.");
+                sb.AppendLine($"\n{SmartClarification(msg, ctx, oneLiner: true)}");
+            }
 
             return sb.ToString().Trim();
         }
@@ -1045,21 +1178,25 @@ namespace Website.Services
         // ─────────────────────────────────────────────────────────────────────
 
         private string AboutCompany() =>
-            "🏢 **CodeMind Software Solutions**\n\n" +
-            "We craft **custom software precisely tailored** to each client's needs.\n\n" +
-            "**What we build:** Android apps, websites, desktop ERP, IoT systems, digital marketing.\n\n" +
-            "**Our promise:** No off-the-shelf software that 'almost' fits. Every system is built ground-up for your specific workflow.\n\n" +
-            "Tell me about your business and I'll suggest how we can help — with a real cost estimate!";
+            "🏢 **CodeMind Software Solutions** — we're a custom software development company based in Belgaum, Karnataka.\n\n" +
+            "In short: we build software that fits exactly how your business works — not the other way around.\n\n" +
+            "**What we build:**\n" +
+            "• Android / mobile apps\n" +
+            "• Business websites and web portals\n" +
+            "• Desktop billing, management, and ERP systems\n" +
+            "• IoT monitoring and automation\n" +
+            "• Digital marketing (SEO, ads, social media)\n\n" +
+            "We've worked with restaurants, hospitals, factories, lodges, schools, retailers, logistics companies — and more.\n\n" +
+            "Tell me about your business and I'll tell you exactly what we'd build for you and what it would cost.";
 
         private string ContactInfo() =>
-            "📞 **Get in Touch with CodeMind**\n\n" +
-            "We offer a **completely free consultation** — no commitment required.\n\n" +
-            "👉 **Scroll down** to the Contact section on this page and fill the form. We'll reach out within 24 hours.\n\n" +
-            "**What happens next:**\n" +
-            "1. Our team calls/WhatsApps you to understand your exact requirements\n" +
-            "2. We share a detailed proposal with itemised features and pricing\n" +
-            "3. You approve, we begin with weekly progress updates\n\n" +
-            "Not ready yet? Tell me your requirements and I can give you a **rough estimate right here**!";
+            "📞 **Talking to our team is free — no commitment at all.**\n\n" +
+            "👉 **Scroll down to the Contact section** and fill in your details. We'll get back to you within 24 hours via call or WhatsApp.\n\n" +
+            "**Here's what happens after you reach out:**\n" +
+            "1. We have a quick chat to understand exactly what you need\n" +
+            "2. We prepare a detailed written proposal — features, timeline, and itemised cost\n" +
+            "3. You review it, ask questions, and only proceed if you're happy\n\n" +
+            "Not ready to fill the form yet? Just tell me more about your business here and I'll give you a rough estimate on the spot — zero pressure.";
 
         private string Testimonials() =>
             $"⭐ **What Our Clients Say**\n\n{string.Join("\n\n", _testimonials)}\n\n" +
@@ -1126,18 +1263,20 @@ namespace Website.Services
         {
             var ind = ctx.KnownIndustries.FirstOrDefault();
             if (ind != null)
-                return $"I'm discussing a solution for {ind.Emoji} **{ind.Label}**. You can ask:\n\n" +
-                       "• 📋 **\"What features will it have?\"**\n" +
-                       "• 💰 **\"How much will it cost?\"** — itemised estimate\n" +
-                       "• ⏱️ **\"How long will it take?\"**\n" +
-                       "• 🔍 **Describe a specific problem** — I'll explain the solution\n" +
-                       "• 📞 **\"How do I get started?\"**";
+                return $"Sure! We're discussing a solution for your {ind.Emoji} **{ind.Label}** business. Here's what you can ask me:\n\n" +
+                       "• **\"What features will it have?\"** — I'll list everything included\n" +
+                       "• **\"How much will it cost?\"** — itemised estimate based on your requirements\n" +
+                       "• **\"How long will it take?\"** — realistic timeline for your scope\n" +
+                       "• **\"How do you work?\"** — our step-by-step process\n" +
+                       "• **Describe a problem** — I'll explain how we solve it specifically\n" +
+                       "• **\"How do I get started?\"** — what the next step looks like";
 
-            return "I'm CodeMind's AI assistant. Here's what I can help with:\n\n" +
-                   "• **Describe your business** → recommendation + pricing\n" +
-                   "• **Tell me a problem** → I'll explain how we solve it\n" +
-                   "• Ask about **services**, **industries**, **pricing**, or **timelines**\n\n" +
-                   "💡 *Try: \"I run a flour milling business and struggle with tracking daily output\"*";
+            return "I'm CodeMind's assistant — I help you figure out the right software and what it'll cost.\n\n" +
+                   "Here's how to get the most out of me:\n\n" +
+                   "• **Tell me about your business** — I'll recommend what to build and give a price estimate\n" +
+                   "• **Describe a problem** — I'll explain how we'd solve it\n" +
+                   "• **Ask about pricing, timelines, services, or how we work**\n\n" +
+                   "💡 *Try: \"I run a flour mill and I'm struggling to track daily output and inventory\"*";
         }
 
         // ─────────────────────────────────────────────────────────────────────
