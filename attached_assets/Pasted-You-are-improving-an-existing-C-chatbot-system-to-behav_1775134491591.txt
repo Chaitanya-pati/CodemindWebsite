@@ -1,0 +1,216 @@
+You are improving an existing C# chatbot system to behave like a real human consultant.
+
+The current chatbot has these problems:
+
+* It ignores user corrections (e.g., user says "only website" but bot still suggests apps/systems)
+* It repeats full feature lists unnecessarily
+* It over-explains instead of guiding
+* It does not adapt when user changes intent
+* It feels like a template, not a human
+
+Your task is to FIX these issues and make the chatbot intelligent, adaptive, and conversational.
+
+---
+
+# 🔴 CRITICAL FIX 1: INTENT OVERRIDE SYSTEM
+
+Create a system that prioritizes the user's latest message over previous context.
+
+Add:
+
+```csharp
+public class IntentOverride
+{
+    public bool ForceSimpleWebsite;
+    public bool RejectComplexSystem;
+}
+```
+
+---
+
+Detect override phrases:
+
+```csharp
+if (msg.Contains("only website") ||
+    msg.Contains("just website") ||
+    msg.Contains("don't want app") ||
+    msg.Contains("no application") ||
+    msg.Contains("only billing") ||
+    msg.Contains("just billing") ||
+    msg.Contains("simple") ||
+    msg.Contains("basic"))
+{
+    override.RejectComplexSystem = true;
+}
+```
+
+---
+
+If override is triggered:
+
+```csharp
+if (override.RejectComplexSystem)
+{
+    ctx.MentionedModules.Clear();
+    ctx.SuggestedServices.Clear();
+}
+```
+
+---
+
+# 🔴 CRITICAL FIX 2: INTENT PRIORITY RULE
+
+Always follow:
+
+LATEST USER INTENT > OLD CONTEXT
+
+Do NOT force previous recommendations.
+
+---
+
+# 🔴 CRITICAL FIX 3: DIRECTION SWITCHING
+
+When user changes requirement:
+
+* Immediately adapt
+* Do NOT argue
+* Do NOT continue previous flow
+
+---
+
+# 🔴 CRITICAL FIX 4: SIMPLIFICATION ENGINE
+
+If user asks for:
+
+* "only"
+* "just"
+* "simple"
+* "basic"
+
+Then:
+
+* Reduce scope
+* Suggest minimal solution
+* Lower pricing accordingly
+
+---
+
+# 🔴 CRITICAL FIX 5: REMOVE FEATURE DUMPING
+
+NEVER show full feature list unless user explicitly asks.
+
+Replace:
+❌ Long bullet lists
+With:
+✅ Short explanation + 1–2 key points
+
+---
+
+# 🔴 CRITICAL FIX 6: HUMAN RESPONSE STYLE
+
+Responses must:
+
+* Be conversational
+* Be short
+* Feel natural
+
+Use phrases like:
+
+* "Got it 👍"
+* "Makes sense"
+* "Let’s keep it simple"
+* "No need to overbuild"
+
+---
+
+# 🔴 CRITICAL FIX 7: CONTEXT RESET WHEN NEEDED
+
+If user corrects direction:
+
+* Reset assumptions
+* Rebuild response fresh
+
+---
+
+# 🔴 CRITICAL FIX 8: RIGHT PRICING BASED ON NEED
+
+Example:
+
+IF user wants:
+
+* Simple website → ₹12K–₹25K
+* Only billing → ₹8K–₹15K
+
+DO NOT give high system pricing for small needs.
+
+---
+
+# 🔴 CRITICAL FIX 9: ASK SMART FOLLOW-UP
+
+Instead of dumping info, ask:
+
+* "Do you want it simple or premium design?"
+* "Do you need online ordering or just menu display?"
+* "Single shop or multiple?"
+
+---
+
+# 🔴 CRITICAL FIX 10: RESPONSE LENGTH CONTROL
+
+* Short user input → short response
+* Long input → slightly detailed response
+
+---
+
+# 🧠 RESPONSE EXAMPLES (MANDATORY BEHAVIOR)
+
+BAD:
+"Here is full system with features..."
+
+GOOD:
+"Got it — just a website 👍
+
+We can keep it simple: menu, contact, location.
+
+That usually comes around ₹12K–₹25K depending on design.
+
+Do you want something basic or more premium?"
+
+---
+
+BAD:
+Repeat same pricing again
+
+GOOD:
+Adjust response based on user feedback
+
+---
+
+# 🎯 FINAL GOAL
+
+The chatbot must:
+
+* Listen properly
+* Adapt instantly
+* Simplify when needed
+* Respect user intent
+* Feel like a human conversation
+* Guide instead of dumping information
+
+---
+
+# OUTPUT
+
+Modify ChatbotService to include:
+
+* IntentOverride system
+* Context reset logic
+* Simplification engine
+* Improved response generator
+
+Keep existing modules but use them intelligently.
+
+---
+
+FINAL RESULT:
+A chatbot that behaves like a real human, listens properly, and adapts instantly.

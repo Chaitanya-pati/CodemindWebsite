@@ -60,6 +60,20 @@ namespace Website.Services
     }
 
     // ─────────────────────────────────────────────────────────────────────────
+    //  INTENT OVERRIDE — latest user intent always beats old context
+    // ─────────────────────────────────────────────────────────────────────────
+
+    public class IntentOverride
+    {
+        public bool ForceSimpleWebsite  { get; set; }
+        public bool ForceSimpleBilling  { get; set; }
+        public bool RejectComplexSystem { get; set; }
+        public bool ForceMinimalScope   { get; set; }
+        public bool DirectionChanged    { get; set; }
+        public string ForcedTopic       { get; set; } = "";
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
     //  THINKING LAYER — models what the AI "thinks" before responding
     // ─────────────────────────────────────────────────────────────────────────
 
@@ -829,6 +843,27 @@ namespace Website.Services
             var raw = userMessage.Trim();
             var msg = raw.ToLowerInvariant();
             var ctx = BuildContext(history, msg);
+
+            // ── INTENT OVERRIDE — detect direction changes, apply context reset ─
+            var ov = DetectIntentOverride(msg, ctx);
+            if (ov.RejectComplexSystem || ov.ForceMinimalScope)
+            {
+                ctx.MentionedModules.Clear();
+                ctx.SuggestedServices.Clear();
+                ctx.ScopeReduced = true;
+            }
+            if (ov.DirectionChanged)
+            {
+                ctx.MentionedModules.Clear();
+                ctx.SuggestedServices.Clear();
+                ctx.KnownIndustries.Clear();
+            }
+
+            // Short-circuit: if override forces a simple response, handle it directly
+            if (ov.ForceSimpleWebsite)
+                return HandleSimpleWebsite(msg, ctx);
+            if (ov.ForceSimpleBilling)
+                return HandleSimpleBilling(msg, ctx);
 
             // ── LAYER 1: THINKING ENGINE ─────────────────────────────────────
             var thought = Think(msg, ctx);
@@ -1646,21 +1681,23 @@ namespace Website.Services
 
             var insight = GetIndustryInsight(msg, ind.Label);
 
+            // Short, human opener
             sb.AppendLine(Pick(new[]
             {
-                $"{ind.Emoji} Good — we've built systems for a lot of **{ind.Label}** businesses. Here's what typically makes sense:\n",
-                $"{ind.Emoji} We know {ind.Label} well. Here's what a custom system for your business would cover:\n",
-                $"{ind.Emoji} Perfect — {ind.Label} is one of our core areas. Let me tell you what we'd build:\n"
+                $"{ind.Emoji} Got it — **{ind.Label}** is something we know well.\n",
+                $"{ind.Emoji} Makes sense. We've worked with a lot of **{ind.Label}** businesses.\n",
+                $"{ind.Emoji} Perfect — {ind.Label} is one of our core areas.\n"
             }));
 
             if (insight != null)
-            {
-                sb.AppendLine($"💡 {insight}\n");
-            }
+                sb.AppendLine($"{insight}\n");
 
-            sb.AppendLine("**A system for your business would typically include:**");
-            foreach (var ex in ind.Examples.Take(6))
+            // Show only 2–3 most relevant features — not the full list
+            var topFeatures = ind.Examples.Take(3).ToList();
+            sb.AppendLine("Here's what most businesses like yours start with:");
+            foreach (var ex in topFeatures)
                 sb.AppendLine($"• {ex}");
+            sb.AppendLine();
 
             var detectedModules = ModuleDetector.DetectModules(msg + " " + ctx.CombinedUserText);
             var platformKeys = ModuleDetector.DetectPlatformKeys(msg + " " + ctx.CombinedUserText, industries, detectedModules);
@@ -1671,29 +1708,30 @@ namespace Website.Services
                 var (_, totalMin, totalMax, totalWeeks) = PricingEngine.BuildEstimate(lineItems, ctx);
                 if (totalMin > 0)
                 {
-                    sb.AppendLine($"\n💰 For a system like this, you're typically looking at **₹{totalMin}K – ₹{totalMax}K**, built in about **{totalWeeks} weeks**.");
-                    sb.AppendLine("\nWant me to break that down by feature, or tell me more about your specific setup and I'll refine it?");
+                    sb.AppendLine($"💰 You're looking at around **₹{totalMin}K – ₹{totalMax}K**, ready in about **{totalWeeks} weeks**.");
+                    sb.AppendLine();
+                    sb.AppendLine(SmartFollowUp(ind.Label, msg));
                 }
                 else
                 {
-                    sb.AppendLine($"\n{SmartClarification(msg, ctx, oneLiner: true)}");
+                    sb.AppendLine(SmartFollowUp(ind.Label, msg));
                 }
             }
             else
             {
-                // Give a range based on recommended platform
                 var recPlatform = ind.RecommendedServices.FirstOrDefault();
                 string rangeHint = recPlatform switch
                 {
-                    "desktop" => "typically **₹30K – ₹1.5L** depending on how many modules you need",
-                    "android" => "typically **₹40K – ₹2L** depending on features and complexity",
-                    "web" => "typically **₹15K – ₹1.5L** depending on the type of portal",
-                    "iot" => "typically **₹50K – ₹4L** depending on scale and sensors",
-                    "marketing" => "typically **₹8K – ₹25K per month** depending on channels",
-                    _ => "typically **₹30K – ₹1.5L** depending on scope"
+                    "desktop" => "**₹30K – ₹1.5L** depending on modules",
+                    "android" => "**₹40K – ₹2L** depending on features",
+                    "web"     => "**₹15K – ₹1.5L** depending on type",
+                    "iot"     => "**₹50K – ₹4L** depending on scale",
+                    "marketing" => "**₹8K – ₹25K/month** depending on channels",
+                    _         => "**₹30K – ₹1.5L** depending on scope"
                 };
-                sb.AppendLine($"\n💰 Cost-wise, a {ind.Label} system is {rangeHint}.");
-                sb.AppendLine($"\n{SmartClarification(msg, ctx, oneLiner: true)}");
+                sb.AppendLine($"💰 Cost is usually {rangeHint}.");
+                sb.AppendLine();
+                sb.AppendLine(SmartFollowUp(ind.Label, msg));
             }
 
             return sb.ToString().Trim();
@@ -2087,6 +2125,110 @@ namespace Website.Services
         }
 
         // ─────────────────────────────────────────────────────────────────────
+        //  INTENT OVERRIDE DETECTOR
+        // ─────────────────────────────────────────────────────────────────────
+
+        private static IntentOverride DetectIntentOverride(string msg, SessionContext ctx)
+        {
+            var ov = new IntentOverride();
+
+            // ── Force simple website ─────────────────────────────────────────
+            if (Has(msg, "only website", "just website", "only a website", "just a website",
+                       "simple website", "basic website", "just need website", "only need website"))
+            {
+                ov.ForceSimpleWebsite = true;
+                ov.RejectComplexSystem = true;
+                return ov;
+            }
+
+            // ── Force simple billing only ────────────────────────────────────
+            if (Has(msg, "only billing", "just billing", "only a billing", "just need billing",
+                       "simple billing", "basic billing", "only invoice", "just invoice"))
+            {
+                ov.ForceSimpleBilling = true;
+                ov.RejectComplexSystem = true;
+                return ov;
+            }
+
+            // ── Reject complex / big system ──────────────────────────────────
+            if (Has(msg, "don't want app", "no application", "no app", "don't need app",
+                       "not an app", "no mobile", "no android", "no ios"))
+            {
+                ov.RejectComplexSystem = true;
+                ov.ForcedTopic = "no_app";
+            }
+
+            // ── Force minimal scope ──────────────────────────────────────────
+            if (Has(msg, "keep it simple", "very simple", "something simple", "just simple",
+                       "very basic", "super basic", "just basic", "minimum", "minimal",
+                       "as simple as possible", "don't need much"))
+            {
+                ov.ForceMinimalScope = true;
+                ov.RejectComplexSystem = true;
+            }
+
+            // ── Direction change detection ────────────────────────────────────
+            // User is now asking about something completely different from current context
+            bool hadContext = ctx.HasBusinessContext;
+            bool newTopic = hadContext && Has(msg,
+                "actually", "forget that", "never mind", "let's change", "instead",
+                "not that", "different thing", "different idea", "something else",
+                "change of plan", "new idea", "new requirement");
+            if (newTopic)
+                ov.DirectionChanged = true;
+
+            return ov;
+        }
+
+        // ─────────────────────────────────────────────────────────────────────
+        //  SIMPLE WEBSITE HANDLER (override response — short & targeted)
+        // ─────────────────────────────────────────────────────────────────────
+
+        private string HandleSimpleWebsite(string msg, SessionContext ctx)
+        {
+            bool wantsMenu    = Has(msg, "menu", "restaurant", "food", "cafe");
+            bool wantsEcomm   = Has(msg, "sell", "shop", "store", "ecommerce", "e-commerce", "product");
+            bool wantsBooking = Has(msg, "booking", "appointment", "reservation", "service");
+
+            string scope = wantsEcomm   ? "E-commerce site with product listing + cart + payment" :
+                           wantsBooking ? "Booking site with calendar + contact form" :
+                           wantsMenu    ? "Restaurant site with menu, location, and ordering link" :
+                                          "Business website with about, services, contact";
+
+            string followUp = wantsEcomm
+                ? "Do you need online payment, or just a catalogue for now?"
+                : "Do you want a simple design or something more premium?";
+
+            return Pick(new[]
+            {
+                $"Got it 👍 Just a website — no problem.\n\n{scope}.\n\nThat comes to around **₹12K–₹30K** depending on design and features.\n\n{followUp}",
+                $"Makes sense. A clean, simple website is often all you need.\n\n{scope}.\n\nCost is usually **₹12K–₹30K** — less if you keep it minimal.\n\n{followUp}",
+                $"Perfect. Let's keep it simple.\n\n{scope}.\n\nFor something like that you're looking at **₹12K–₹25K**.\n\n{followUp}"
+            });
+        }
+
+        // ─────────────────────────────────────────────────────────────────────
+        //  SIMPLE BILLING HANDLER (override response)
+        // ─────────────────────────────────────────────────────────────────────
+
+        private string HandleSimpleBilling(string msg, SessionContext ctx)
+        {
+            bool wantsGst  = Has(msg, "gst", "tax");
+            bool wantsPrint = Has(msg, "print", "printer");
+
+            string scope = "Billing software — generate invoices, track payments, basic reports.";
+            if (wantsGst)   scope += " GST-compliant.";
+            if (wantsPrint) scope += " Print-ready.";
+
+            return Pick(new[]
+            {
+                $"Got it — just billing 👍\n\n{scope}\n\nThat's around **₹8K–₹20K** depending on how many features you need.\n\nSingle shop or do you have multiple outlets?",
+                $"Makes sense. Billing-only is quick to build.\n\n{scope}\n\nUsually **₹8K–₹18K**, ready in 3–4 weeks.\n\nDo you need barcode scanning at the counter?",
+                $"Let's keep it focused.\n\n{scope}\n\n**₹8K–₹20K**, and we can have it ready fast.\n\nOne question — how many bills per day roughly?"
+            });
+        }
+
+        // ─────────────────────────────────────────────────────────────────────
         //  NEW INTELLIGENT HANDLERS
         // ─────────────────────────────────────────────────────────────────────
 
@@ -2266,7 +2408,13 @@ namespace Website.Services
                     "\n\nThis is ready to move — want to set up a quick call with our team?"
                 });
 
-            return filler + "\n\n" + rawResponse + hook;
+            var result = filler + "\n\n" + rawResponse + hook;
+
+            // ── RESPONSE LENGTH CONTROL ──────────────────────────────────────
+            // If user sent a short message, trim our response to match
+            result = ControlResponseLength(result, thought.UserGoal.Length > 0 ? thought.UserGoal : rawResponse);
+
+            return result;
         }
 
         private static string PickStyle(AIThought thought)
@@ -2314,6 +2462,82 @@ namespace Website.Services
             };
         }
 
+
+        // ─────────────────────────────────────────────────────────────────────
+        //  SMART FOLLOW-UP QUESTION ENGINE
+        //  Asks ONE targeted question instead of dumping more information
+        // ─────────────────────────────────────────────────────────────────────
+
+        private static string SmartFollowUp(string industry, string msg)
+        {
+            var ind = industry.ToLower();
+            bool askedDesign   = Has(msg, "design", "look", "ui", "theme");
+            bool askedPayment  = Has(msg, "payment", "pay", "online", "upi", "razorpay");
+            bool askedOrdering = Has(msg, "order", "ordering", "delivery");
+
+            // Industry-specific smart questions
+            if (ind.Contains("restaurant") || ind.Contains("cafe") || ind.Contains("food"))
+            {
+                if (askedOrdering)  return "Do you need just display, or actual online ordering with delivery tracking?";
+                if (askedPayment)   return "UPI / card at the counter, or full online payment?";
+                return "Do you need online ordering, or just menu + contact details on the site?";
+            }
+            if (ind.Contains("retail") || ind.Contains("shop") || ind.Contains("store"))
+            {
+                if (askedPayment)   return "Do you need online payment, or is this for in-store billing only?";
+                return "Single shop or multiple outlets? That affects the setup.";
+            }
+            if (ind.Contains("clinic") || ind.Contains("hospital") || ind.Contains("medical") || ind.Contains("healthcare"))
+            {
+                return "Do you need online appointment booking, or just patient records + billing?";
+            }
+            if (ind.Contains("school") || ind.Contains("college") || ind.Contains("education"))
+            {
+                return "Do you need fee collection online, or just an information/admission site?";
+            }
+            if (ind.Contains("manufactur") || ind.Contains("factory"))
+            {
+                return "Is this for tracking inventory and production, or mostly billing and dispatch?";
+            }
+            if (ind.Contains("logistics") || ind.Contains("transport"))
+            {
+                return "Do you need live vehicle tracking, or mainly dispatch and billing management?";
+            }
+
+            // Generic follow-up pool
+            if (askedDesign)    return "Do you want a simple clean look or something more premium?";
+            if (askedPayment)   return "Do you need online payment integration, or just billing records?";
+
+            return Pick(new[]
+            {
+                "How many people will use this daily — just you, or a full team?",
+                "Do you want this on web, mobile app, or both?",
+                "Do you have an idea on budget, or want me to suggest a starting point?"
+            });
+        }
+
+        // ─────────────────────────────────────────────────────────────────────
+        //  RESPONSE LENGTH CONTROL
+        //  Short user input → short response. Long input → more detail.
+        // ─────────────────────────────────────────────────────────────────────
+
+        private static string ControlResponseLength(string response, string userMsg)
+        {
+            int userWordCount = userMsg.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries).Length;
+            if (userWordCount > 8) return response; // Detailed input → full response OK
+
+            // Short input — cap response to 4 non-empty lines
+            var lines = response.Split('\n')
+                .Where(l => !string.IsNullOrWhiteSpace(l))
+                .ToList();
+
+            if (lines.Count <= 4) return response;
+
+            // Keep first 3 content lines + last line (usually the question)
+            var kept = lines.Take(3).ToList();
+            kept.Add(lines.Last());
+            return string.Join("\n\n", kept);
+        }
 
         // ─────────────────────────────────────────────────────────────────────
         //  HELPERS
