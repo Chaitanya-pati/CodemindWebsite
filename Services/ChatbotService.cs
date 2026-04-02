@@ -382,7 +382,7 @@ namespace Website.Services
 
         // ── Semantic Memory store (file-backed) ──────────────────────────────
         private static readonly string _memoryFilePath =
-            Path.Combine(AppContext.BaseDirectory, "wwwroot", "semantic_memory.json");
+            Path.Combine("wwwroot", "semantic_memory.json");
 
         public static readonly List<SemanticMemory> Memory = LoadMemoryFromFile();
         private static readonly object _memLock = new();
