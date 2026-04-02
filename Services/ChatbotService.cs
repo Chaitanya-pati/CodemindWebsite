@@ -57,6 +57,22 @@ namespace Website.Services
         public string LastSuggestion    { get; set; } = "";
         public bool PriceDiscussed      { get; set; }
         public bool ScopeReduced        { get; set; }
+
+        // ── Intent lock + anti-loop ──────────────────────────────────────────
+        public IntentState IntentState       { get; set; } = new();
+        public List<string> LastBotResponses { get; set; } = new();
+        public string LockedIndustry         { get; set; } = "";
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    //  INTENT STATE — tracks repeated intent for locking
+    // ─────────────────────────────────────────────────────────────────────────
+
+    public class IntentState
+    {
+        public string PrimaryIntent  { get; set; } = "";
+        public bool   IsLocked       { get; set; }
+        public int    RepetitionCount { get; set; }
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -844,6 +860,18 @@ namespace Website.Services
             var msg = raw.ToLowerInvariant();
             var ctx = BuildContext(history, msg);
 
+            // ── INTENT LOCK — track repeated intent signals ───────────────────
+            UpdateIntentLock(msg, ctx);
+
+            // Short-circuit: locked intent overrides everything
+            if (ctx.IntentState.IsLocked)
+            {
+                if (ctx.IntentState.PrimaryIntent == "website")
+                    return WebsiteLockedResponse(ctx);
+                if (ctx.IntentState.PrimaryIntent == "billing")
+                    return BillingLockedResponse(ctx);
+            }
+
             // ── INTENT OVERRIDE — detect direction changes, apply context reset ─
             var ov = DetectIntentOverride(msg, ctx);
             if (ov.RejectComplexSystem || ov.ForceMinimalScope)
@@ -930,6 +958,14 @@ namespace Website.Services
             // ── LAYER 9: HUMAN RESPONSE GENERATOR ───────────────────────────
             var finalResponse = HumanizeResponse(raw2, thought, responseType, strategy, personality);
 
+            // ── ANTI-LOOP GUARD — vary response if bot is about to repeat itself ─
+            if (ctx.LastBotResponses.Contains(finalResponse))
+                finalResponse = AddVariation(finalResponse);
+
+            ctx.LastBotResponses.Add(finalResponse);
+            if (ctx.LastBotResponses.Count > 5)
+                ctx.LastBotResponses.RemoveAt(0);
+
             // ── LAYER 10: LEARNING ENGINE — log for pattern analysis ─────────
             LearningEngine.Log(userMessage, finalResponse, strategy, conv.Score);
 
@@ -1003,6 +1039,15 @@ namespace Website.Services
             foreach (var ind in Industries)
                 if (ind.MatchesMessage(ctx.CombinedUserText))
                     ctx.KnownIndustries.Add(ind);
+
+            // ── INDUSTRY LOCK — pin the first detected industry so it doesn't drift ─
+            if (ctx.KnownIndustries.Count > 0 && string.IsNullOrEmpty(ctx.LockedIndustry))
+                ctx.LockedIndustry = ctx.KnownIndustries[0].Label;
+
+            if (!string.IsNullOrEmpty(ctx.LockedIndustry))
+                ctx.KnownIndustries = Industries
+                    .Where(i => i.Label == ctx.LockedIndustry)
+                    .ToList();
 
             ctx.MentionedModules = ModuleDetector.DetectModules(ctx.CombinedUserText);
 
@@ -2122,6 +2167,67 @@ namespace Website.Services
                 Intent.Help               => "help",
                 _                         => "unknown"
             };
+        }
+
+        // ─────────────────────────────────────────────────────────────────────
+        //  INTENT LOCK — locks primary intent after repetition
+        // ─────────────────────────────────────────────────────────────────────
+
+        private static void UpdateIntentLock(string msg, SessionContext ctx)
+        {
+            if (Has(msg, "website", "site", "web site"))
+            {
+                ctx.IntentState.RepetitionCount++;
+                if (ctx.IntentState.RepetitionCount >= 2)
+                {
+                    ctx.IntentState.PrimaryIntent = "website";
+                    ctx.IntentState.IsLocked = true;
+                }
+            }
+
+            if (Has(msg, "billing", "invoice", "bill"))
+            {
+                ctx.IntentState.RepetitionCount++;
+                if (ctx.IntentState.RepetitionCount >= 2)
+                {
+                    ctx.IntentState.PrimaryIntent = "billing";
+                    ctx.IntentState.IsLocked = true;
+                }
+            }
+        }
+
+        private string WebsiteLockedResponse(SessionContext ctx)
+        {
+            var ind = ctx.KnownIndustries.FirstOrDefault();
+            string bizType = ind != null ? ind.Label.ToLower() : "your business";
+
+            return Pick(new[]
+            {
+                $"Got it — just a website 👍\n\nNo apps, no system.\n\nFor {bizType}, we'll keep it simple:\n• Menu / Services\n• Contact & location\n• About page\n\nThat usually comes around **₹12K–₹25K**.\n\nDo you want a basic layout or something more modern?",
+                $"Understood — website only.\n\nA clean {bizType} website with the essentials.\n\nBudget would be around **₹12K–₹20K**.\n\nWant a simple design or something more premium?",
+                $"Perfect — just a website 👍\n\nSimple {bizType} site with what matters most.\n\nAround **₹12K–₹25K**, ready in 3–4 weeks.\n\nWe can expand later if needed. What kind of design do you prefer?"
+            });
+        }
+
+        private string BillingLockedResponse(SessionContext ctx)
+        {
+            return Pick(new[]
+            {
+                "Got it — only billing 👍\n\nSimple GST billing + invoices.\n\nCost would be around **₹8K–₹15K**.\n\nDo you need barcode scanning too?",
+                "Understood — billing only.\n\nLightweight billing system around **₹8K–₹15K**, ready in 3 weeks.\n\nBasic or with extra features like stock tracking?",
+                "Got it — just billing 👍\n\nGST invoices, payment records, basic reports.\n\nAround **₹8K–₹18K** depending on how many features you want.\n\nHow many bills per day roughly?"
+            });
+        }
+
+        private static string AddVariation(string response)
+        {
+            var variations = new[]
+            {
+                "\n\n(Just keeping it focused on what you asked for 👍)",
+                "\n\n(Staying simple, as you mentioned.)",
+                "\n\nLet me know if you'd like me to go deeper on any part of this."
+            };
+            return response + Pick(variations);
         }
 
         // ─────────────────────────────────────────────────────────────────────

@@ -1,0 +1,189 @@
+You are updating an existing C# ChatbotService file.
+
+IMPORTANT:
+
+* Do NOT remove existing logic
+* Only ADD and MODIFY where specified
+* Keep code clean and consistent
+
+---
+
+# ✅ STEP 1: ADD NEW MODEL (place near other models)
+
+```csharp
+public class IntentState
+{
+    public string PrimaryIntent { get; set; } = "";
+    public bool IsLocked { get; set; }
+    public int RepetitionCount { get; set; }
+}
+```
+
+---
+
+# ✅ STEP 2: UPDATE SessionContext (ADD THESE FIELDS)
+
+Inside SessionContext class, add:
+
+```csharp
+public IntentState IntentState { get; set; } = new();
+public List<string> LastBotResponses { get; set; } = new();
+public string LockedIndustry { get; set; } = "";
+```
+
+---
+
+# ✅ STEP 3: ADD INTENT LOCK METHOD
+
+Add inside ChatbotService class:
+
+```csharp
+private void UpdateIntentLock(string msg, SessionContext ctx)
+{
+    if (msg.Contains("website") || msg.Contains("site"))
+    {
+        ctx.IntentState.RepetitionCount++;
+
+        if (ctx.IntentState.RepetitionCount >= 2)
+        {
+            ctx.IntentState.PrimaryIntent = "website";
+            ctx.IntentState.IsLocked = true;
+        }
+    }
+
+    if (msg.Contains("billing"))
+    {
+        ctx.IntentState.RepetitionCount++;
+
+        if (ctx.IntentState.RepetitionCount >= 2)
+        {
+            ctx.IntentState.PrimaryIntent = "billing";
+            ctx.IntentState.IsLocked = true;
+        }
+    }
+}
+```
+
+---
+
+# ✅ STEP 4: ADD RESPONSE METHODS
+
+Add inside ChatbotService:
+
+```csharp
+private string WebsiteLockedResponse(SessionContext ctx)
+{
+    return Pick(new[]
+    {
+        "Got it — just a website 👍\n\nNo apps, no system.\n\nFor your cafe, we’ll keep it simple:\n• Menu\n• Contact & location\n\nThat usually comes around ₹12K–₹25K.\n\nDo you want basic or premium design?",
+
+        "Understood — website only.\n\nA clean cafe website with menu + contact + maps.\n\nBudget would be around ₹15K.\n\nWant modern design or simple layout?",
+
+        "Perfect — just website 👍\n\nSimple cafe site would cost around ₹12K–₹20K.\n\nWe can expand later if needed.\n\nWhat kind of design do you prefer?"
+    });
+}
+
+private string BillingLockedResponse(SessionContext ctx)
+{
+    return Pick(new[]
+    {
+        "Got it — only billing 👍\n\nSimple GST billing + invoices.\n\nCost would be around ₹8K–₹15K.\n\nDo you need barcode support also?",
+
+        "Understood — billing only.\n\nLightweight billing system around ₹10K.\n\nWant basic or with extra features?"
+    });
+}
+
+private string AddVariation(string response)
+{
+    return response + "\n\n(Keeping it simple based on what you said 👍)";
+}
+```
+
+---
+
+# ✅ STEP 5: MODIFY GetResponse METHOD
+
+Inside GetResponse, AFTER this line:
+
+```csharp
+var ctx = BuildContext(history, msg);
+```
+
+ADD:
+
+```csharp
+UpdateIntentLock(msg, ctx);
+```
+
+---
+
+### BEFORE thinking layer, ADD:
+
+```csharp
+if (ctx.IntentState.IsLocked)
+{
+    if (ctx.IntentState.PrimaryIntent == "website")
+        return WebsiteLockedResponse(ctx);
+
+    if (ctx.IntentState.PrimaryIntent == "billing")
+        return BillingLockedResponse(ctx);
+}
+```
+
+---
+
+### AFTER generating finalResponse, ADD ANTI-LOOP:
+
+```csharp
+if (ctx.LastBotResponses.Contains(finalResponse))
+{
+    finalResponse = AddVariation(finalResponse);
+}
+
+ctx.LastBotResponses.Add(finalResponse);
+
+if (ctx.LastBotResponses.Count > 5)
+    ctx.LastBotResponses.RemoveAt(0);
+```
+
+---
+
+# ✅ STEP 6: MODIFY BuildContext (INDUSTRY LOCK)
+
+After industry detection, ADD:
+
+```csharp
+if (ctx.KnownIndustries.Count > 0 && string.IsNullOrEmpty(ctx.LockedIndustry))
+{
+    ctx.LockedIndustry = ctx.KnownIndustries[0].Label;
+}
+```
+
+Then ADD:
+
+```csharp
+if (!string.IsNullOrEmpty(ctx.LockedIndustry))
+{
+    ctx.KnownIndustries = Industries
+        .Where(i => i.Label == ctx.LockedIndustry)
+        .ToList();
+}
+```
+
+---
+
+# 🎯 FINAL RESULT EXPECTATION
+
+After update, chatbot MUST:
+
+* Never repeat same question
+* Respect "only website" or "only billing"
+* Stop suggesting wrong systems
+* Lock user intent after repetition
+* Give simple, correct responses
+* Feel like a human, not a script
+
+---
+
+DO NOT REMOVE EXISTING FEATURES.
+Only enhance behavior using above changes.
