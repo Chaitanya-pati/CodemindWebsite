@@ -3,15 +3,15 @@ using System.Text.RegularExpressions;
 
 namespace Website.Services
 {
-    // ── Conversation turn ─────────────────────────────────────────────────────
+    // ─────────────────────────────────────────────────────────────────────────
+    //  DATA MODELS
+    // ─────────────────────────────────────────────────────────────────────────
 
     public class ConversationTurn
     {
         public string Role { get; set; } = "";
         public string Content { get; set; } = "";
     }
-
-    // ── Detected intent enum ─────────────────────────────────────────────────
 
     public enum Intent
     {
@@ -23,331 +23,451 @@ namespace Website.Services
         ContactInquiry, FollowUp, Unknown
     }
 
-    // ── Session context ───────────────────────────────────────────────────────
-
+    /// <summary>
+    /// Rich session context rebuilt from the full conversation history on every turn.
+    /// </summary>
     public class SessionContext
     {
         public List<IndustryEntry> KnownIndustries { get; set; } = new();
-        public string CombinedUserText { get; set; } = "";
+        public List<string> MentionedModules { get; set; } = new();
         public List<string> MentionedProblems { get; set; } = new();
-        public List<string> SuggestedFeatures { get; set; } = new();
+        public List<string> SuggestedServices { get; set; } = new();
+        public string CombinedUserText { get; set; } = "";
         public int TurnCount { get; set; }
-        public bool HasBusinessContext => KnownIndustries.Count > 0;
+        public int ScopePoints { get; set; }
+        public bool PriceAlreadyGiven { get; set; }
+        public string BusinessScale { get; set; } = "small";
+        public List<int> MentionedNumbers { get; set; } = new();
+
+        public bool HasBusinessContext => KnownIndustries.Count > 0 || MentionedModules.Count > 0;
     }
 
-    // ── Main service ──────────────────────────────────────────────────────────
+    // ─────────────────────────────────────────────────────────────────────────
+    //  PRICING ENGINE
+    // ─────────────────────────────────────────────────────────────────────────
+
+    public static class PricingEngine
+    {
+        // (Label, MinK ₹000, MaxK ₹000, DevWeeks)
+        public static readonly Dictionary<string, (string Label, int MinK, int MaxK, double Weeks)> Modules
+            = new(StringComparer.OrdinalIgnoreCase)
+            {
+                // Platforms
+                ["basic_website"] = ("Basic Business Website", 12, 30, 2.5),
+                ["ecommerce_website"] = ("E-Commerce Website", 40, 150, 8),
+                ["booking_portal"] = ("Online Booking / Reservation Portal", 35, 100, 7),
+                ["admin_dashboard"] = ("Admin / Management Dashboard", 25, 80, 6),
+                ["android_basic"] = ("Android App (basic)", 30, 70, 6),
+                ["android_advanced"] = ("Android App (feature-rich)", 80, 300, 16),
+                ["desktop_basic"] = ("Desktop / Billing Software", 20, 60, 4),
+                ["desktop_erp"] = ("Full Desktop ERP System", 150, 500, 20),
+                ["iot_single"] = ("IoT – Single Device Monitoring", 40, 120, 7),
+                ["iot_multi"] = ("IoT – Multi-Device + Dashboard", 100, 400, 18),
+                ["digital_mktg"] = ("Digital Marketing (per month)", 8, 25, 0),
+                // Add-on modules
+                ["billing"] = ("Billing & Invoicing Module", 8, 20, 1.5),
+                ["inventory"] = ("Inventory / Stock Management", 10, 25, 2),
+                ["attendance"] = ("Staff Attendance & Leave", 6, 18, 1.5),
+                ["payroll"] = ("Payroll & Salary Processing", 8, 22, 2),
+                ["crm"] = ("Customer / CRM Module", 8, 20, 2),
+                ["reports"] = ("Reports & Analytics Dashboard", 8, 20, 1.5),
+                ["pos"] = ("POS / Point-of-Sale Terminal", 10, 25, 2),
+                ["booking_module"] = ("Appointment / Booking Module", 8, 20, 2),
+                ["gps_tracking"] = ("GPS / Fleet Tracking", 15, 40, 3),
+                ["payment_gateway"] = ("Payment Gateway Integration", 5, 15, 1),
+                ["whatsapp_sms"] = ("WhatsApp / SMS Notifications", 5, 12, 1),
+                ["multi_branch"] = ("Multi-Branch / Multi-Location", 15, 35, 2.5),
+                ["mobile_companion"] = ("Mobile Companion App", 25, 70, 6),
+                ["lab_diagnostic"] = ("Lab / Diagnostic Module", 12, 30, 2.5),
+                ["online_ordering"] = ("Online Food Ordering System", 20, 50, 4),
+                ["production_tracking"] = ("Production / Job Order Tracking", 12, 30, 2.5),
+                ["quality_control"] = ("Quality Control Module", 8, 20, 2),
+                ["supplier_mgmt"] = ("Supplier / Procurement Management", 10, 25, 2),
+                ["loan_emi"] = ("Loan / EMI Management", 15, 35, 3),
+                ["fee_management"] = ("Fee / Payment Collection", 10, 25, 2),
+                ["emr_records"] = ("Patient / EMR Records", 12, 30, 2.5),
+                ["route_optimisation"] = ("Route Optimisation & Dispatch", 15, 35, 3),
+            };
+
+        public static (string Text, int MinK, int MaxK, double Weeks)
+            BuildEstimate(List<string> lineItems, SessionContext ctx)
+        {
+            if (lineItems.Count == 0) return ("", 0, 0, 0);
+
+            var selected = lineItems
+                .Where(k => Modules.ContainsKey(k))
+                .Select(k => (Key: k, Info: Modules[k]))
+                .ToList();
+
+            if (selected.Count == 0) return ("", 0, 0, 0);
+
+            double scaleMult = ctx.BusinessScale switch
+            {
+                "medium" => 1.35,
+                "large" => 1.75,
+                _ => 1.0
+            };
+
+            int branches = ctx.MentionedNumbers.Where(n => n is >= 2 and <= 20).DefaultIfEmpty(1).Max();
+            double branchMult = 1 + (Math.Max(0, branches - 1) * 0.18);
+
+            int totalMin = 0, totalMax = 0;
+            double totalWeeks = 0;
+            var lines = new StringBuilder();
+
+            foreach (var (key, info) in selected)
+            {
+                int mn = (int)(info.MinK * scaleMult * branchMult);
+                int mx = (int)(info.MaxK * scaleMult * branchMult);
+                double wk = info.Weeks;
+
+                if (key == "digital_mktg")
+                    lines.AppendLine($"{info.Label}|₹{mn}K–₹{mx}K/month|Ongoing");
+                else
+                {
+                    lines.AppendLine($"{info.Label}|₹{mn}K–₹{mx}K|{(wk < 1 ? "<1" : wk.ToString("0.#"))} weeks");
+                    totalMin += mn;
+                    totalMax += mx;
+                    totalWeeks = Math.Max(totalWeeks, wk);
+                    totalWeeks += wk * 0.3;
+                }
+            }
+
+            return (lines.ToString().Trim(), totalMin, totalMax, Math.Round(totalWeeks, 0));
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    //  MODULE DETECTOR
+    // ─────────────────────────────────────────────────────────────────────────
+
+    public static class ModuleDetector
+    {
+        private static readonly (string[] Keywords, string ModuleKey)[] _rules =
+        {
+            (new[]{"billing","invoice","receipt","gst bill","bill generat","invoic"}, "billing"),
+            (new[]{"inventory","stock","item","raw material","ingredient","material management","stock management"}, "inventory"),
+            (new[]{"attendance","leave","check-in","check in","punch","biometric","time track"}, "attendance"),
+            (new[]{"payroll","salary","pay slip","payslip","wage","staff payment"}, "payroll"),
+            (new[]{"customer","client","crm","lead","enquiry","inquiry","contact management","customer record"}, "crm"),
+            (new[]{"report","analytics","dashboard","mis","summary","analysis","insight","chart"}, "reports"),
+            (new[]{"pos","point of sale","counter","cash register","retail billing"}, "pos"),
+            (new[]{"appointment","booking","reservation","slot","schedule","calendar"}, "booking_module"),
+            (new[]{"gps","fleet","vehicle","truck","lorry","driver tracking","delivery tracking"}, "gps_tracking"),
+            (new[]{"payment","online pay","upi","razorpay","paytm","gateway"}, "payment_gateway"),
+            (new[]{"whatsapp","sms","notification","alert","reminder"}, "whatsapp_sms"),
+            (new[]{"branch","multiple location","multi store","multi branch","chain","franchise"}, "multi_branch"),
+            (new[]{"mobile app","android app","phone app","app for customer","smartphone"}, "android_basic"),
+            (new[]{"lab","diagnostic","test result","pathology","sample"}, "lab_diagnostic"),
+            (new[]{"online order","food order","delivery app","zomato","swiggy","order online"}, "online_ordering"),
+            (new[]{"production","job order","work order","batch","output tracking","manufacture track"}, "production_tracking"),
+            (new[]{"quality","qc","qa","defect","inspection","rejection","standard"}, "quality_control"),
+            (new[]{"supplier","vendor","purchase order","procurement","po generation"}, "supplier_mgmt"),
+            (new[]{"loan","emi","installment","lending","credit","recovery"}, "loan_emi"),
+            (new[]{"fee","fees","tuition fee","collection","school fee"}, "fee_management"),
+            (new[]{"patient","emr","medical record","clinical","opd","ipd"}, "emr_records"),
+            (new[]{"route","dispatch","optimize","optimise","delivery route"}, "route_optimisation"),
+        };
+
+        public static List<string> DetectModules(string combinedText)
+        {
+            var result = new List<string>();
+            foreach (var (kws, key) in _rules)
+                if (kws.Any(k => combinedText.Contains(k, StringComparison.OrdinalIgnoreCase)))
+                    result.Add(key);
+            return result.Distinct().ToList();
+        }
+
+        public static List<string> DetectPlatformKeys(string combinedText, List<IndustryEntry> industries, List<string> moduleKeys)
+        {
+            var platforms = new List<string>();
+
+            bool wantsAndroid = Has(combinedText, "android", "mobile app", "phone app", "app for customer", "play store", "smartphone app", "flutter");
+            bool wantsWeb = Has(combinedText, "website", "web portal", "online portal", "web app", "e-commerce", "ecommerce", "online store", "booking website", "web-based");
+            bool wantsDesktop = Has(combinedText, "desktop", "computer software", "windows", "erp", "billing software", "pc software", "offline software", "installed software");
+            bool wantsIoT = Has(combinedText, "iot", "sensor", "machine monitor", "remote monitor", "smart device", "automation", "connected device");
+            bool wantsMarketing = Has(combinedText, "seo", "digital marketing", "social media", "google ads", "marketing", "google ranking");
+
+            bool hasBilling = moduleKeys.Contains("billing") || moduleKeys.Contains("pos");
+            bool hasOnline = moduleKeys.Contains("online_ordering") || moduleKeys.Contains("booking_module") || moduleKeys.Contains("payment_gateway");
+            bool hasField = moduleKeys.Contains("gps_tracking") || moduleKeys.Contains("route_optimisation");
+
+            if (wantsAndroid || (hasField && !wantsDesktop))
+                platforms.Add(hasBilling ? "android_advanced" : "android_basic");
+            if (wantsWeb || hasOnline)
+                platforms.Add(moduleKeys.Contains("payment_gateway") ? "ecommerce_website" : "booking_portal");
+            if (wantsDesktop || (hasBilling && !wantsWeb && !wantsAndroid))
+                platforms.Add(moduleKeys.Count >= 5 ? "desktop_erp" : "desktop_basic");
+            if (wantsIoT)
+                platforms.Add(moduleKeys.Count >= 3 ? "iot_multi" : "iot_single");
+            if (wantsMarketing)
+                platforms.Add("digital_mktg");
+
+            // Fallback from industry recommendation
+            if (platforms.Count == 0 && industries.Count > 0)
+            {
+                var rec = industries[0].RecommendedServices.FirstOrDefault() ?? "desktop_basic";
+                platforms.Add(rec switch
+                {
+                    "android" => "android_basic",
+                    "web" => "basic_website",
+                    "desktop" => "desktop_basic",
+                    "iot" => "iot_single",
+                    "marketing" => "digital_mktg",
+                    _ => "desktop_basic"
+                });
+            }
+
+            return platforms.Distinct().ToList();
+        }
+
+        private static bool Has(string text, params string[] kws) =>
+            kws.Any(k => text.Contains(k, StringComparison.OrdinalIgnoreCase));
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    //  CHATBOT SERVICE
+    // ─────────────────────────────────────────────────────────────────────────
 
     public class ChatbotService
     {
         private static readonly Random _rng = new();
 
-        // ── Service catalogue ─────────────────────────────────────────────────
-
-        internal static readonly Dictionary<string, ServiceInfo> Services = new(StringComparer.OrdinalIgnoreCase)
-        {
-            ["android"] = new("Android / Mobile App Development", "📱", new[]
+        internal static readonly Dictionary<string, ServiceInfo> Services =
+            new(StringComparer.OrdinalIgnoreCase)
+            {
+                ["android"] = new("Android / Mobile App Development", "📱", new[]
             {
                 "Custom Android apps for phones & tablets",
                 "Google Play Store publishing and ongoing updates",
-                "Push notifications to engage users in real time",
-                "Offline mode — apps work without internet",
-                "Integration with cameras, GPS, barcode scanners, and hardware",
+                "Push notifications for real-time engagement",
+                "Offline mode — works without internet",
+                "Hardware integration (camera, GPS, barcode, RFID)",
                 "Role-based access for managers, staff, and customers"
             }),
-            ["web"] = new("Web Development & Portals", "🌐", new[]
+                ["web"] = new("Web Development & Portals", "🌐", new[]
             {
-                "Professional business websites, optimised for all devices",
+                "Professional websites optimised for all devices",
                 "Customer-facing portals (booking, ordering, tracking)",
                 "Admin dashboards and management panels",
                 "E-commerce stores with secure payment gateways",
                 "Fast-loading, SEO-ready pages to rank on Google",
-                "CMS so you can update content without needing a developer"
+                "CMS so you can update content without a developer"
             }),
-            ["desktop"] = new("Desktop & ERP Software", "🖥️", new[]
+                ["desktop"] = new("Desktop & ERP Software", "🖥️", new[]
             {
                 "Custom billing, invoicing, and POS software",
                 "Inventory and stock management systems",
-                "ERP covering production, HR, accounts, and procurement",
-                "Automated daily/weekly/monthly reports and analytics",
+                "Full ERP covering production, HR, accounts, procurement",
+                "Automated daily/weekly/monthly reports",
                 "Secure multi-user access with audit trails",
-                "Integration with printers, scanners, and other hardware"
+                "Printer, scanner, and hardware integration"
             }),
-            ["iot"] = new("IoT & Automation Solutions", "📡", new[]
+                ["iot"] = new("IoT & Automation Solutions", "📡", new[]
             {
-                "Smart sensor networks for real-time machine monitoring",
-                "Remote control of equipment from phone or dashboard",
+                "Smart sensor networks for real-time monitoring",
+                "Remote equipment control from phone or dashboard",
                 "Automated alerts when parameters go out of range",
                 "Data logging for quality control and compliance",
                 "GPS-based fleet and asset tracking",
                 "Energy monitoring and smart utility management"
             }),
-            ["marketing"] = new("Digital Marketing", "📣", new[]
+                ["marketing"] = new("Digital Marketing", "📣", new[]
             {
                 "Google SEO so customers find you online",
                 "Social media management across platforms",
                 "Targeted paid advertising (Google Ads, Meta Ads)",
                 "Email and WhatsApp marketing campaigns",
                 "Brand identity and content creation",
-                "Analytics and monthly performance reporting"
+                "Monthly performance analytics and reporting"
             })
-        };
-
-        // ── Industry catalogue ────────────────────────────────────────────────
+            };
 
         internal static readonly List<IndustryEntry> Industries = new()
         {
             new("Education", "🎓",
-                "schools, colleges, training centres, coaching institutes, and e-learning platforms",
-                new[]
-                {
-                    "Student attendance and leave management",
-                    "Online exam and assignment system",
-                    "Fee collection and receipt generation",
-                    "Parent-teacher communication app",
-                    "Digital marksheets and report cards",
-                    "E-learning portal with video lessons and quizzes",
-                    "Library management and book tracking",
-                    "Staff payroll and timetable scheduling"
-                },
-                new[] { "school","college","university","coaching","tuition","training center","training centre","institute","education","e-learning","elearning","academy","preschool","kindergarten","daycare","lms","tutorial","classes","teacher","student","admission","batch","lecture","course","exam","curriculum","cbse","icse","board" },
-                new[] { "android","web","desktop" }),
+                "schools, colleges, training centres, and e-learning platforms",
+                new[]{ "Student attendance and leave management", "Online exam and assignment system",
+                       "Fee collection and receipt generation", "Parent-teacher communication app",
+                       "Digital marksheets and report cards", "E-learning portal with video lessons",
+                       "Library management", "Staff payroll and timetable scheduling" },
+                new[]{ "school","college","university","coaching","tuition","training center","training centre",
+                       "institute","education","e-learning","elearning","academy","preschool","kindergarten",
+                       "daycare","lms","tutorial","classes","teacher","student","admission","batch","lecture",
+                       "course","exam","curriculum","cbse","icse" },
+                new[]{ "android","web","desktop" }),
 
             new("Healthcare", "🏥",
-                "hospitals, clinics, pharmacies, nursing homes, and home care providers",
-                new[]
-                {
-                    "Patient registration and record management (EMR)",
-                    "Doctor appointment booking and scheduling",
-                    "Medicine inventory and expiry tracking",
-                    "Billing, insurance, and invoice management",
-                    "Lab report and diagnostic management",
-                    "Home nursing / home care coordination app",
-                    "Telemedicine and video consultation portal",
-                    "Staff duty roster and attendance tracking"
-                },
-                new[] { "hospital","clinic","pharmacy","pharma","doctor","nursing","medical","patient","healthcare","health care","diagnostic","lab","laboratory","dental","physiotherapy","ayurveda","care home","nursing home","home care","wellness","dietician","nutrition","surgeon","specialist","opd","ipd","icu","ambulance","medicine","drug","prescription","pathology" },
-                new[] { "android","web","desktop" }),
+                "hospitals, clinics, pharmacies, and care providers",
+                new[]{ "Patient registration and EMR", "Doctor appointment scheduling",
+                       "Medicine inventory and expiry tracking", "Billing and insurance management",
+                       "Lab report and diagnostic management", "Home nursing coordination app",
+                       "Telemedicine portal", "Staff duty roster" },
+                new[]{ "hospital","clinic","pharmacy","pharma","doctor","nursing","medical","patient",
+                       "healthcare","health care","diagnostic","lab","laboratory","dental","physiotherapy",
+                       "ayurveda","care home","nursing home","home care","wellness","dietician","surgeon",
+                       "specialist","opd","ipd","icu","medicine","drug","prescription","pathology" },
+                new[]{ "android","web","desktop" }),
 
             new("Hotel & Hospitality", "🏨",
-                "hotels, resorts, restaurants, and hospitality businesses",
-                new[]
-                {
-                    "Room booking and reservation management",
-                    "Check-in / check-out and guest profile system",
-                    "Housekeeping and maintenance tracking",
-                    "Restaurant POS and room service billing",
-                    "Online booking widget for your website",
-                    "Guest feedback and review management",
-                    "Banquet and event booking management",
-                    "Revenue and occupancy analytics"
-                },
-                new[] { "hotel","resort","hospitality","motel","boutique hotel","spa","banquet","catering","event venue","guest house","accommodation","property management","room","check-in","reservation","reception","front desk","concierge","rms","pms","channel manager" },
-                new[] { "android","web","desktop" }),
+                "hotels, resorts, and hospitality businesses",
+                new[]{ "Room booking and reservation management", "Check-in/check-out system",
+                       "Housekeeping and maintenance tracking", "Restaurant POS and room service billing",
+                       "Online booking widget", "Guest feedback management",
+                       "Banquet and event booking", "Revenue and occupancy analytics" },
+                new[]{ "hotel","resort","hospitality","motel","boutique hotel","spa","banquet","catering",
+                       "event venue","accommodation","room","check-in","reservation","reception","front desk",
+                       "concierge","rms","pms","channel manager" },
+                new[]{ "android","web","desktop" }),
 
             new("Lodging & PG", "🏠",
-                "lodges, PGs, hostels, guest houses, and service apartments",
-                new[]
-                {
-                    "Daily/monthly booking and bed management",
-                    "Room availability and occupancy tracker",
-                    "Guest registration and ID verification",
-                    "Rent collection and payment reminders",
-                    "Occupancy reports and revenue tracking",
-                    "Maintenance request and complaint management",
-                    "WhatsApp or SMS alerts to guests"
-                },
-                new[] { "lodge","lodging","pg","paying guest","hostel","dormitory","service apartment","homestay","airbnb","bed and breakfast","b&b","inn","tenant","room rent","mess","boarding","bachelors accommodation" },
-                new[] { "android","web","desktop" }),
+                "lodges, PGs, hostels, and guest houses",
+                new[]{ "Daily/monthly booking and bed management", "Room availability tracker",
+                       "Guest registration and ID verification", "Rent collection and reminders",
+                       "Occupancy reports", "Maintenance request management",
+                       "WhatsApp/SMS alerts to guests" },
+                new[]{ "lodge","lodging","pg","paying guest","hostel","dormitory","service apartment",
+                       "homestay","airbnb","bed and breakfast","b&b","inn","tenant","room rent",
+                       "mess","boarding","bachelors accommodation" },
+                new[]{ "android","web","desktop" }),
 
             new("Food & Restaurant", "🍽️",
-                "restaurants, cafes, bakeries, cloud kitchens, and food businesses",
-                new[]
-                {
-                    "Restaurant POS with table and order management",
-                    "Online food ordering (website and app)",
-                    "Kitchen Display System (KDS) for chefs",
-                    "Home delivery and rider tracking",
-                    "Menu management and pricing updates",
-                    "Customer loyalty and rewards programme",
-                    "Daily sales and GST reports",
-                    "Inventory tracking for ingredients"
-                },
-                new[] { "restaurant","cafe","bakery","food","kitchen","canteen","mess","dhaba","fast food","cloud kitchen","tiffin","catering","eatery","pizzeria","burger","coffee shop","sweets","snacks","juice","barbeque","bbq","caterer","dabba","zomato","swiggy","food delivery","qsr" },
-                new[] { "android","web","desktop","marketing" }),
+                "restaurants, cafes, bakeries, and cloud kitchens",
+                new[]{ "Restaurant POS with table and order management", "Online food ordering",
+                       "Kitchen Display System (KDS)", "Home delivery and rider tracking",
+                       "Menu management", "Customer loyalty programme",
+                       "Daily sales and GST reports", "Ingredient inventory" },
+                new[]{ "restaurant","cafe","bakery","food","kitchen","canteen","mess","dhaba","fast food",
+                       "cloud kitchen","tiffin","catering","eatery","pizzeria","burger","coffee shop",
+                       "sweets","snacks","juice","barbeque","bbq","caterer","qsr","food delivery" },
+                new[]{ "android","web","desktop","marketing" }),
 
             new("IT & Technology", "💻",
-                "IT companies, software agencies, startups, and tech service providers",
-                new[]
-                {
-                    "Internal project and task management tool",
-                    "Client portal and ticketing system",
-                    "Team collaboration and document sharing platform",
-                    "Server and infrastructure monitoring dashboard",
-                    "Automated reporting and invoicing for clients",
-                    "SaaS product development and white-labelling",
-                    "DevOps automation and CI/CD setup"
-                },
-                new[] { "software company","tech company","agency","it company","it services","saas","startup","tech startup","web agency","digital agency","consulting","bpo","kpo","msp","software firm","app company","developer","programmer","coder","product company" },
-                new[] { "web","android","desktop" }),
+                "IT companies, startups, and agencies",
+                new[]{ "Project and task management tool", "Client portal and ticketing system",
+                       "Team collaboration platform", "Server monitoring dashboard",
+                       "Automated reporting and invoicing", "SaaS product development" },
+                new[]{ "software company","tech company","agency","it company","it services","saas","startup",
+                       "tech startup","web agency","digital agency","consulting","bpo","kpo","msp",
+                       "software firm","app company","developer","programmer" },
+                new[]{ "web","android","desktop" }),
 
             new("E-Commerce", "🛒",
                 "online stores, marketplaces, and D2C brands",
-                new[]
-                {
-                    "Custom e-commerce website with product catalogue",
-                    "Inventory sync across online and offline channels",
-                    "Secure checkout with multiple payment options",
-                    "Order management and delivery tracking",
-                    "WhatsApp order management integration",
-                    "Customer review and return/refund handling",
-                    "Analytics dashboard for sales insights",
-                    "SEO and digital ads to drive online traffic"
-                },
-                new[] { "ecommerce","e-commerce","e commerce","online store","online shop","marketplace","d2c","dropship","sell online","amazon seller","flipkart seller","online retail","meesho","opencart","shopify","woocommerce","magento","catalogue","product listing" },
-                new[] { "web","android","marketing" }),
+                new[]{ "Custom e-commerce website", "Inventory sync across channels",
+                       "Secure checkout with multiple payment options", "Order management and tracking",
+                       "WhatsApp order management", "Customer review and return handling",
+                       "Sales analytics dashboard", "SEO and digital ads" },
+                new[]{ "ecommerce","e-commerce","e commerce","online store","online shop","marketplace",
+                       "d2c","dropship","sell online","amazon seller","flipkart seller","online retail",
+                       "meesho","opencart","shopify","woocommerce","catalogue","product listing" },
+                new[]{ "web","android","marketing" }),
 
             new("Retail & Shop", "🏪",
-                "retail shops, supermarkets, grocery stores, and boutiques",
-                new[]
-                {
-                    "Billing and POS software with barcode scanning",
-                    "Real-time inventory and stock management",
-                    "GST-compliant invoicing and tax reports",
-                    "Customer loyalty and membership system",
-                    "Supplier management and purchase orders",
-                    "Daily/monthly sales reports and analytics",
-                    "Multi-store / multi-branch management",
-                    "Scheme and discount management"
-                },
-                new[] { "retail","shop","supermarket","grocery","mart","kiosk","boutique","showroom","garment shop","clothing store","electronics shop","hardware store","stationary store","stationery","medical store","general store","departmental store","chemist","wholesale","distributor","dealer","merchant","seller","pos","billing","counter","cash register" },
-                new[] { "desktop","android","marketing" }),
+                "retail shops, supermarkets, and boutiques",
+                new[]{ "Billing and POS with barcode scanning", "Real-time inventory management",
+                       "GST-compliant invoicing", "Customer loyalty system",
+                       "Supplier and purchase management", "Daily/monthly sales reports",
+                       "Multi-store management", "Discount and scheme management" },
+                new[]{ "retail","shop","supermarket","grocery","mart","kiosk","boutique","showroom",
+                       "garment shop","clothing store","electronics shop","hardware store","stationery",
+                       "medical store","general store","departmental store","chemist","wholesale",
+                       "distributor","dealer","merchant","seller","pos","billing","counter" },
+                new[]{ "desktop","android","marketing" }),
 
             new("Manufacturing & Production", "🏭",
                 "factories, production units, mills, and fabrication workshops",
-                new[]
-                {
-                    "Production planning and job order management",
-                    "Raw material procurement and stock tracking",
-                    "Work-in-progress (WIP) tracking by stage",
-                    "Quality control and inspection checklists",
-                    "Finished goods inventory and dispatch management",
-                    "Worker attendance, shifts, and payroll",
-                    "Supplier management and purchase orders",
-                    "Machine downtime tracking and maintenance schedule",
-                    "Full ERP system covering all departments",
-                    "Daily production vs target reports"
-                },
-                new[] { "manufactur","factory","production","fabricat","plant","workshop","mill","milling","flour","steel","iron","metal","plastic","rubber","chemical","textile","garment","paper","cement","brick","tile","wood","furniture","printing","packaging","foundry","casting","forge","auto part","component","assembly","pharmaceutical","medicine manufacture","food processing","beverag","brewery","distillery","agro processing","rice mill","oil mill","flour mill","pulse","dal mill","spinning","weaving","dyeing","processing unit","unit","erp","batch production","make to order","make to stock" },
-                new[] { "desktop","iot","android" }),
+                new[]{ "Production planning and job order management", "Raw material procurement and tracking",
+                       "Work-in-progress (WIP) tracking", "Quality control and inspection",
+                       "Finished goods and dispatch management", "Worker attendance and payroll",
+                       "Supplier management", "Machine maintenance schedule",
+                       "Full ERP system", "Daily production vs target reports" },
+                new[]{ "manufactur","factory","production","fabricat","plant","workshop","mill","milling",
+                       "flour","steel","iron","metal","plastic","rubber","chemical","textile","garment",
+                       "paper","cement","brick","tile","wood","furniture","printing","packaging","foundry",
+                       "casting","forge","auto part","component","assembly","pharmaceutical","food processing",
+                       "rice mill","oil mill","flour mill","pulse","dal mill","spinning","weaving","dyeing",
+                       "processing unit","erp","batch production" },
+                new[]{ "desktop","iot","android" }),
 
             new("Agriculture & Farming", "🌾",
-                "farms, agribusinesses, and agricultural cooperatives",
-                new[]
-                {
-                    "Crop planning and field activity tracking",
-                    "Input cost tracking (seeds, fertiliser, labour)",
-                    "Yield and harvest recording per field",
-                    "Livestock and poultry management",
-                    "Dairy milk collection and payment system",
-                    "Farm-to-market supply chain management",
-                    "Weather and advisory integration",
-                    "Cooperative member and share management"
-                },
-                new[] { "farm","farming","agriculture","agri","crop","harvest","livestock","poultry","dairy","fishery","aquaculture","greenhouse","nursery","irrigation","fertilizer","seed","grain","commodity","cooperative","fpo","kisan","mandap","mandi","agro","cattle","goat","pig","fish farm","hatchery" },
-                new[] { "desktop","android","iot" }),
+                "farms, agribusinesses, and cooperatives",
+                new[]{ "Crop planning and field tracking", "Input cost tracking",
+                       "Yield and harvest recording", "Livestock/poultry management",
+                       "Dairy milk collection and payment", "Farm-to-market supply chain",
+                       "Cooperative member management" },
+                new[]{ "farm","farming","agriculture","agri","crop","harvest","livestock","poultry","dairy",
+                       "fishery","aquaculture","greenhouse","nursery","irrigation","fertilizer","seed",
+                       "grain","cooperative","fpo","kisan","mandi","agro","cattle","goat","fish farm" },
+                new[]{ "desktop","android","iot" }),
 
             new("Logistics & Transport", "🚚",
-                "logistics companies, transport operators, and delivery services",
-                new[]
-                {
-                    "Fleet and vehicle tracking with GPS",
-                    "Trip sheet and freight billing management",
-                    "Driver management and performance tracking",
-                    "Delivery order and route optimisation",
-                    "Customer shipment tracking portal",
-                    "Warehouse inventory management",
-                    "Fuel and maintenance expense tracking",
-                    "Multi-party billing and lorry receipt management"
-                },
-                new[] { "logistics","transport","trucking","delivery","courier","fleet","cargo","shipping","freight","warehouse","supply chain","dispatch","driver","vehicle tracking","gps tracking","transporter","lorry","truck","van","bike delivery","last mile","3pl","courier company","dhl","blue dart","parcel" },
-                new[] { "desktop","android","iot" }),
+                "logistics companies and transport operators",
+                new[]{ "Fleet and GPS vehicle tracking", "Trip sheet and freight billing",
+                       "Driver management", "Delivery order and route optimisation",
+                       "Customer shipment tracking portal", "Warehouse inventory",
+                       "Fuel and maintenance tracking", "Multi-party billing" },
+                new[]{ "logistics","transport","trucking","delivery","courier","fleet","cargo","shipping",
+                       "freight","warehouse","supply chain","dispatch","driver","vehicle tracking",
+                       "gps tracking","transporter","lorry","truck","van","bike delivery","last mile","parcel" },
+                new[]{ "desktop","android","iot" }),
 
             new("Real Estate", "🏗️",
-                "real estate agencies, builders, and property management firms",
-                new[]
-                {
-                    "Property listing portal with search and filter",
-                    "Lead management and sales CRM",
-                    "Construction project milestone tracking",
-                    "Rental and lease agreement management",
-                    "Society and apartment management system",
-                    "Maintenance request and helpdesk for residents",
-                    "Client payment and installment tracking",
-                    "Digital documentation and e-signature"
-                },
-                new[] { "real estate","property","builder","construction","architect","interior design","rental","housing society","apartment","plot","land","broker","agent","realty","developer","flat","villa","township","colony","site","project","pg flat","commercial property","co-working" },
-                new[] { "web","android","desktop","marketing" }),
+                "builders, agencies, and property managers",
+                new[]{ "Property listing portal", "Lead management and CRM",
+                       "Construction project tracking", "Rental and lease management",
+                       "Society and apartment management", "Client payment tracking",
+                       "Digital documentation" },
+                new[]{ "real estate","property","builder","construction","architect","interior design",
+                       "rental","housing society","apartment","plot","land","broker","agent","realty",
+                       "developer","flat","villa","township","colony","co-working" },
+                new[]{ "web","android","desktop","marketing" }),
 
             new("Finance & Accounting", "💰",
-                "financial services, accounting firms, NBFCs, and fintech businesses",
-                new[]
-                {
-                    "Accounting, bookkeeping, and ledger management",
-                    "GST billing and tax return preparation",
-                    "Loan and EMI management system",
-                    "Chit fund management software",
-                    "Payroll and salary management",
-                    "Financial reporting and MIS dashboards",
-                    "Client and document management for CA firms",
-                    "Collections and recovery tracking"
-                },
-                new[] { "finance","accounting","ca firm","chartered accountant","tax","gst","loan","nbfc","microfinance","insurance","wealth management","stock broker","trading","fintech","bookkeeping","payroll","chit fund","nidhi company","bank","credit","mutual fund","emi","collection","recovery","audit" },
-                new[] { "desktop","web","android" }),
+                "CA firms, NBFCs, and financial businesses",
+                new[]{ "Accounting and bookkeeping", "GST billing and tax filing",
+                       "Loan and EMI management", "Chit fund software",
+                       "Payroll management", "Financial MIS dashboards",
+                       "Client document management", "Collections tracking" },
+                new[]{ "finance","accounting","ca firm","chartered accountant","tax","gst","loan","nbfc",
+                       "microfinance","insurance","wealth management","stock broker","fintech","bookkeeping",
+                       "payroll","chit fund","nidhi company","bank","credit","mutual fund","emi","audit" },
+                new[]{ "desktop","web","android" }),
 
             new("Service Business", "🔧",
-                "service providers, repair shops, salons, and local service businesses",
-                new[]
-                {
-                    "Customer job card and service request tracking",
-                    "Appointment and slot booking system",
-                    "Technician / staff job assignment app",
-                    "Parts and materials inventory management",
-                    "Billing and payment collection software",
-                    "Customer history and loyalty programme",
-                    "Field service and on-site job management",
-                    "Automated service reminders via WhatsApp/SMS"
-                },
-                new[] { "service","repair","salon","spa","beauty","parlour","tailor","electrician","plumber","mechanic","garage","automobile","car service","bike service","ac repair","tv repair","mobile repair","appliance","home service","handyman","contractor","pest control","cleaning","laundry","dry clean","gym","fitness","yoga","dance","photo studio","event management","wedding planner","security","guard","staffing","manpower" },
-                new[] { "android","web","desktop" }),
+                "repair shops, salons, garages, and service providers",
+                new[]{ "Customer job card and service tracking", "Appointment booking system",
+                       "Technician job assignment app", "Parts inventory management",
+                       "Billing and payment collection", "Customer history and loyalty",
+                       "Field service management", "WhatsApp service reminders" },
+                new[]{ "service","repair","salon","spa","beauty","parlour","tailor","electrician","plumber",
+                       "mechanic","garage","automobile","car service","bike service","ac repair","tv repair",
+                       "mobile repair","appliance","home service","handyman","contractor","pest control",
+                       "cleaning","laundry","dry clean","gym","fitness","yoga","dance","event management",
+                       "wedding planner","security","staffing","manpower" },
+                new[]{ "android","web","desktop" }),
 
             new("NGO & Non-Profit", "❤️",
-                "NGOs, trusts, foundations, and non-profit organisations",
-                new[]
-                {
-                    "Donor management and fundraising tracker",
-                    "Beneficiary database and programme management",
-                    "Volunteer coordination and task assignment",
-                    "Grant and fund utilisation reporting",
-                    "Event and campaign management",
-                    "Impact measurement and reporting dashboard",
-                    "Online donation portal and payment integration"
-                },
-                new[] { "ngo","non-profit","nonprofit","trust","charity","foundation","social work","volunteer","donation","beneficiary","csr","grant","ngo","welfare","relief","community","rural development","self help group","shg" },
-                new[] { "web","android","desktop" })
+                "NGOs, trusts, and non-profits",
+                new[]{ "Donor management and fundraising", "Beneficiary database",
+                       "Volunteer coordination", "Grant and fund utilisation reporting",
+                       "Online donation portal" },
+                new[]{ "ngo","non-profit","nonprofit","trust","charity","foundation","social work",
+                       "volunteer","donation","beneficiary","csr","grant","welfare","relief","community",
+                       "self help group","shg" },
+                new[]{ "web","android","desktop" })
         };
-
-        // ── Testimonials ──────────────────────────────────────────────────────
 
         private static readonly string[] _testimonials =
         {
-            "💬 **Ravi Pujari** (Founder, VEDHANTH Home Nursing): \"This software revolutionized our care management. It's intuitive, efficient, and ensures better service delivery for our patients and residents.\"",
-            "💬 **Junaid** (CEO, Yatri Lodge): \"Managing bookings has never been easier. The system is seamless, saving us time and ensuring an excellent experience for our guests.\"",
-            "💬 **Uttam Devulkar** (Founder, Steel Fabrication): \"The solution streamlined our inventory and production tracking, boosting efficiency and giving us better control over operations.\""
+            "💬 **Ravi Pujari** (Founder, VEDHANTH Home Nursing): \"This software revolutionized our care management — intuitive, efficient, better service for patients.\"",
+            "💬 **Junaid** (CEO, Yatri Lodge): \"Managing bookings has never been easier. The system is seamless and saves so much time.\"",
+            "💬 **Uttam Devulkar** (Founder, Steel Fabrication): \"Streamlined our inventory and production tracking — better control over all operations.\""
         };
 
-        // ────────────────────────────────────────────────────────────────────
+        // ─────────────────────────────────────────────────────────────────────
         //  ENTRY POINT
-        // ────────────────────────────────────────────────────────────────────
+        // ─────────────────────────────────────────────────────────────────────
 
         public string GetResponse(string userMessage, List<ConversationTurn>? history = null)
         {
@@ -356,231 +476,167 @@ namespace Website.Services
 
             var raw = userMessage.Trim();
             var msg = raw.ToLowerInvariant();
-            var ctx = BuildContext(history);
-
+            var ctx = BuildContext(history, msg);
             var intent = ClassifyIntent(msg, ctx);
 
             return intent switch
             {
-                Intent.Greeting       => HandleGreeting(ctx),
-                Intent.Farewell       => "Thank you for visiting CodeMind! Feel free to return anytime. Have a great day! 😊",
-                Intent.ThankYou       => HandleThankYou(ctx),
-                Intent.AboutCompany   => AboutCompany(),
+                Intent.Greeting => HandleGreeting(ctx),
+                Intent.Farewell => "Thank you for chatting with CodeMind! Feel free to return anytime. Have a great day! 😊",
+                Intent.ThankYou => HandleThankYou(ctx),
+                Intent.AboutCompany => AboutCompany(),
                 Intent.ServiceInquiry => HandleServiceInquiry(msg, ctx),
                 Intent.IndustryInquiry => AllIndustries(),
                 Intent.TestimonialInquiry => Testimonials(),
-                Intent.PriceInquiry   => HandlePrice(ctx),
+                Intent.PriceInquiry => HandlePrice(msg, ctx),
                 Intent.TimelineInquiry => HandleTimeline(ctx),
                 Intent.ProcessInquiry => HowItWorks(),
-                Intent.TechInquiry    => TechnologyInfo(),
+                Intent.TechInquiry => TechnologyInfo(),
                 Intent.SupportInquiry => SupportInfo(),
                 Intent.ContactInquiry => ContactInfo(),
-                Intent.BusinessIntro  => HandleBusinessIntro(msg, raw, ctx),
-                Intent.ProblemReport  => HandleProblem(msg, ctx),
+                Intent.BusinessIntro => HandleBusinessIntro(msg, ctx),
+                Intent.ProblemReport => HandleProblem(msg, ctx),
                 Intent.FeatureInquiry => HandleFeatureInquiry(msg, ctx),
-                Intent.FollowUp       => HandleFollowUp(msg, raw, ctx),
-                Intent.Help           => HelpMenu(ctx),
-                _                     => HandleUnknown(msg, ctx)
+                Intent.FollowUp => HandleFollowUp(msg, ctx),
+                Intent.Help => HelpMenu(ctx),
+                _ => HandleUnknown(msg, ctx)
             };
         }
 
-        // ────────────────────────────────────────────────────────────────────
-        //  INTENT CLASSIFICATION  (scoring-based, not if-else chains)
-        // ────────────────────────────────────────────────────────────────────
-
-        private Intent ClassifyIntent(string msg, SessionContext ctx)
-        {
-            var scores = new Dictionary<Intent, int>
-            {
-                [Intent.Greeting]          = 0,
-                [Intent.Farewell]          = 0,
-                [Intent.ThankYou]          = 0,
-                [Intent.AboutCompany]      = 0,
-                [Intent.ServiceInquiry]    = 0,
-                [Intent.IndustryInquiry]   = 0,
-                [Intent.TestimonialInquiry]= 0,
-                [Intent.PriceInquiry]      = 0,
-                [Intent.TimelineInquiry]   = 0,
-                [Intent.ProcessInquiry]    = 0,
-                [Intent.TechInquiry]       = 0,
-                [Intent.SupportInquiry]    = 0,
-                [Intent.ContactInquiry]    = 0,
-                [Intent.BusinessIntro]     = 0,
-                [Intent.ProblemReport]     = 0,
-                [Intent.FeatureInquiry]    = 0,
-                [Intent.FollowUp]          = 0,
-                [Intent.Help]              = 0,
-            };
-
-            // ── Greeting ──────────────────────────────────────────────────
-            Score(scores, Intent.Greeting, msg, 3, "hello","hi","hey","good morning","good afternoon","good evening","howdy","greetings","namaste","bonjour");
-            if (msg.Length < 25 && Has(msg, "hello","hi","hey")) scores[Intent.Greeting] += 4;
-
-            // ── Farewell ──────────────────────────────────────────────────
-            Score(scores, Intent.Farewell, msg, 5, "bye","goodbye","see you","later","take care","farewell","good night");
-
-            // ── Thank you ─────────────────────────────────────────────────
-            Score(scores, Intent.ThankYou, msg, 4, "thank you","thanks","thank u","thx","tysm","appreciate","grateful","great help","very helpful","nice","awesome","wonderful","perfect","amazing","superb","excellent","brilliant","good response");
-
-            // ── About company ─────────────────────────────────────────────
-            Score(scores, Intent.AboutCompany, msg, 3, "who are you","what is codemind","about codemind","about your company","about you","tell me about yourself","what do you do","your company","what kind of company","describe codemind","codemind software");
-
-            // ── Service inquiry ───────────────────────────────────────────
-            Score(scores, Intent.ServiceInquiry, msg, 3, "what services","list services","services you offer","all services","what can you build","what do you provide","what do you offer","services","android","mobile app","web development","website","desktop","iot","digital marketing","seo","play store","flutter");
-            if (Has(msg, "android","mobile app","web development","website","desktop","desktop app","iot","digital marketing","seo","mobile application","web app"))
-                scores[Intent.ServiceInquiry] += 3;
-
-            // ── Industry inquiry ──────────────────────────────────────────
-            Score(scores, Intent.IndustryInquiry, msg, 3, "what industries","which industries","industry","sectors","domain","field","industries you serve","which sector","what fields");
-
-            // ── Testimonials ──────────────────────────────────────────────
-            Score(scores, Intent.TestimonialInquiry, msg, 4, "testimonial","client review","customer review","feedback","review","success story","case study","past work","portfolio","who have you worked","previous client","client experience","what client say");
-
-            // ── Price inquiry ─────────────────────────────────────────────
-            Score(scores, Intent.PriceInquiry, msg, 4, "how much","price","cost","pricing","rate","charges","fee","quotation","quote","budget","affordable","expensive","cheap","tariff","rupee","inr","₹","estimate cost","total cost");
-
-            // ── Timeline inquiry ──────────────────────────────────────────
-            Score(scores, Intent.TimelineInquiry, msg, 4, "how long","timeline","duration","how many days","how many weeks","how many months","when will","delivery time","time to build","time to develop","how quickly","fast delivery","quick development","turnaround");
-
-            // ── Process inquiry ───────────────────────────────────────────
-            Score(scores, Intent.ProcessInquiry, msg, 4, "how does it work","process","steps","how do you build","development process","how do you work","project flow","workflow","procedure","methodology","how you develop","your process","how you work");
-
-            // ── Tech inquiry ──────────────────────────────────────────────
-            Score(scores, Intent.TechInquiry, msg, 4, "technology","tech stack","framework","programming language","platform","tools you use","what technology","built with","developed with","language","react","dotnet",".net","kotlin","flutter","java","python","database","sql","mysql");
-
-            // ── Support inquiry ───────────────────────────────────────────
-            Score(scores, Intent.SupportInquiry, msg, 4, "support","maintenance","after delivery","post launch","bug fix","update","upgrade","warranty","after sales","service after","what happens after","ongoing support","lifetime support","annual maintenance");
-
-            // ── Contact inquiry ───────────────────────────────────────────
-            Score(scores, Intent.ContactInquiry, msg, 4, "contact","reach you","phone","email","address","get in touch","call you","whatsapp","your number","your email","office","location","where are you","how to contact","consultation","free consultation","book a call","schedule a meeting");
-
-            // ── Business intro ────────────────────────────────────────────
-            Score(scores, Intent.BusinessIntro, msg, 4, "i have","i run","i own","i manage","i operate","we have","we run","we own","we manage","we operate","my business","my company","my shop","my store","my factory","our business","our company","i am a","i'm a","i am an","i'm an","we are a","we're a");
-            // If the message contains an industry keyword AND a business ownership phrase → strong signal
-            if (Industries.Any(i => i.MatchesMessage(msg)) &&
-                Has(msg, "i have","i run","i own","my","our","we","i am","i'm","we are","we're"))
-                scores[Intent.BusinessIntro] += 5;
-
-            // ── Problem report ────────────────────────────────────────────
-            Score(scores, Intent.ProblemReport, msg, 3,
-                "problem","issue","challenge","difficulty","struggle","trouble","error",
-                "slow","manual","paperwork","lose track","no record","forget","confused",
-                "waste time","not efficient","hard to manage","hard to track","difficult",
-                "cannot track","can't track","losing data","data loss","no system",
-                "no software","outdated","facing","i face","we face","i am facing",
-                "we are facing","we have a problem","i have a problem","pain point",
-                "not working","doesn't work","annoying","frustrating","tedious",
-                "time consuming","repetitive","duplicate","inaccurate","mismatch",
-                "shortage","overstock","delay","late","miscommunication","missed","forgot",
-                "human error","calculation mistake","loss","leakage","pilferage");
-
-            // ── Feature inquiry ───────────────────────────────────────────
-            Score(scores, Intent.FeatureInquiry, msg, 3,
-                "feature","functionality","what does it include","what will it have",
-                "what is included","tell me more","more details","elaborate","explain",
-                "what else","anything else","other features","what about","can you also",
-                "more about","expand on","how about","what if","what all","what would",
-                "specifications","modules","capabilities","what can the system","does it include","will it have");
-
-            // ── Follow-up (context-dependent) ─────────────────────────────
-            if (ctx.HasBusinessContext && ctx.TurnCount > 1)
-            {
-                scores[Intent.FollowUp] += 2; // Base boost for any message after context established
-                if (Has(msg, "yes","sure","ok","okay","alright","go ahead","proceed","sounds good","great","perfect","definitely","of course","absolutely","please","tell me","explain","what about","how about","and","also","also what","what else","can you","could you","would you","should i","do you","is it","are you","will you","how do i","how can i"))
-                    scores[Intent.FollowUp] += 3;
-                // Short messages after context are almost always follow-ups
-                if (msg.Length < 60) scores[Intent.FollowUp] += 2;
-            }
-
-            // ── Help ──────────────────────────────────────────────────────
-            Score(scores, Intent.Help, msg, 3, "help","what can you do","assist","guide me","i don't know","not sure","confused","where to start","how to begin","what should i ask","what to ask");
-
-            // ── Final decision ────────────────────────────────────────────
-            // If pure greeting with no other strong signal, return Greeting
-            if (scores[Intent.Greeting] >= 5 && msg.Split(' ').Length <= 3)
-                return Intent.Greeting;
-
-            // Pick the highest-scoring intent; fallback if all zero
-            var best = scores.OrderByDescending(kv => kv.Value).First();
-            return best.Value >= 2 ? best.Key : Intent.Unknown;
-        }
-
-        // ────────────────────────────────────────────────────────────────────
+        // ─────────────────────────────────────────────────────────────────────
         //  CONTEXT BUILDER
-        // ────────────────────────────────────────────────────────────────────
+        // ─────────────────────────────────────────────────────────────────────
 
-        private static SessionContext BuildContext(List<ConversationTurn>? history)
+        private static SessionContext BuildContext(List<ConversationTurn>? history, string currentMsg)
         {
             var ctx = new SessionContext();
-            if (history == null || history.Count == 0) return ctx;
 
-            ctx.TurnCount = history.Count;
-            var userTexts  = history.Where(h => h.Role == "user").Select(h => h.Content.ToLower()).ToList();
-            var allUserMsg = string.Join(" ", userTexts);
-            ctx.CombinedUserText = allUserMsg;
+            var userTexts = (history ?? new())
+                .Where(h => h.Role == "user")
+                .Select(h => h.Content.ToLower())
+                .ToList();
+            userTexts.Add(currentMsg);
+            ctx.CombinedUserText = string.Join(" ", userTexts);
+            ctx.TurnCount = history?.Count ?? 0;
+
+            ctx.MentionedNumbers = Regex.Matches(ctx.CombinedUserText, @"\b(\d{1,4})\b")
+                .Select(m => int.TryParse(m.Value, out int n) ? n : 0)
+                .Where(n => n > 0).ToList();
 
             foreach (var ind in Industries)
-                if (ind.MatchesMessage(allUserMsg))
+                if (ind.MatchesMessage(ctx.CombinedUserText))
                     ctx.KnownIndustries.Add(ind);
 
-            // Collect mentioned problems
-            var problemWords = new[] { "problem","issue","challenge","slow","manual","paperwork","track","billing","inventory","staff","attendance","error","mistake","delay","report" };
-            foreach (var pw in problemWords)
-                if (allUserMsg.Contains(pw)) ctx.MentionedProblems.Add(pw);
+            ctx.MentionedModules = ModuleDetector.DetectModules(ctx.CombinedUserText);
 
-            // Collect features already discussed from bot responses
-            var botTexts = string.Join(" ", history.Where(h => h.Role == "bot").Select(h => h.Content.ToLower()));
-            foreach (var key in Services.Keys)
-                if (botTexts.Contains(key)) ctx.SuggestedFeatures.Add(key);
+            if (Has(ctx.CombinedUserText, "large", "enterprise", "big", "multi branch", "50 staff", "100 staff", "200", "500", "chain", "national"))
+                ctx.BusinessScale = "large";
+            else if (Has(ctx.CombinedUserText, "medium", "mid", "growing", "15 staff", "20 staff", "30 staff", "40 staff", "multiple branch", "2 branch", "3 branch"))
+                ctx.BusinessScale = "medium";
+
+            ctx.ScopePoints = ctx.MentionedModules.Count * 2 + ctx.KnownIndustries.Count +
+                              (ctx.BusinessScale == "large" ? 5 : ctx.BusinessScale == "medium" ? 2 : 0);
+
+            ctx.PriceAlreadyGiven = (history ?? new())
+                .Where(h => h.Role == "bot")
+                .Any(h => h.Content.Contains("₹") && h.Content.Contains("estimate", StringComparison.OrdinalIgnoreCase));
+
+            var botText = string.Join(" ", (history ?? new()).Where(h => h.Role == "bot").Select(h => h.Content.ToLower()));
+            foreach (var k in Services.Keys)
+                if (botText.Contains(k)) ctx.SuggestedServices.Add(k);
 
             return ctx;
         }
 
-        // ────────────────────────────────────────────────────────────────────
-        //  INTENT HANDLERS
-        // ────────────────────────────────────────────────────────────────────
+        // ─────────────────────────────────────────────────────────────────────
+        //  INTENT CLASSIFIER
+        // ─────────────────────────────────────────────────────────────────────
+
+        private Intent ClassifyIntent(string msg, SessionContext ctx)
+        {
+            var scores = new Dictionary<Intent, int>();
+            foreach (Intent i in Enum.GetValues<Intent>()) scores[i] = 0;
+
+            Score(scores, Intent.Greeting, msg, 3, "hello", "hi", "hey", "good morning", "good afternoon", "good evening", "howdy", "greetings", "namaste");
+            Score(scores, Intent.Farewell, msg, 5, "bye", "goodbye", "see you", "later", "take care", "farewell", "good night");
+            Score(scores, Intent.ThankYou, msg, 4, "thank you", "thanks", "thx", "tysm", "appreciate", "grateful", "great help", "very helpful", "nice", "awesome", "wonderful", "perfect", "amazing", "superb", "excellent", "brilliant");
+            Score(scores, Intent.AboutCompany, msg, 3, "who are you", "what is codemind", "about codemind", "about your company", "about you", "tell me about yourself", "what do you do", "your company", "codemind software");
+            Score(scores, Intent.ServiceInquiry, msg, 3, "what services", "list services", "services you offer", "all services", "what can you build", "what do you provide", "what do you offer", "android", "mobile app", "web development", "website", "desktop", "iot", "digital marketing", "seo", "flutter");
+            Score(scores, Intent.IndustryInquiry, msg, 3, "what industries", "which industries", "industry", "sectors", "domain", "field", "industries you serve", "which sector");
+            Score(scores, Intent.TestimonialInquiry, msg, 4, "testimonial", "client review", "customer review", "feedback", "review", "success story", "case study", "past work", "portfolio", "who have you worked", "previous client");
+            Score(scores, Intent.PriceInquiry, msg, 4, "how much", "price", "cost", "pricing", "rate", "charges", "fee", "quotation", "quote", "budget", "affordable", "expensive", "cheap", "rupee", "inr", "₹", "estimate", "total cost", "ballpark", "investment", "breakdown", "itemis", "itemiz");
+            Score(scores, Intent.TimelineInquiry, msg, 4, "how long", "timeline", "duration", "how many days", "how many weeks", "how many months", "when will", "delivery time", "time to build", "time to develop", "how quickly", "fast delivery", "turnaround");
+            Score(scores, Intent.ProcessInquiry, msg, 4, "how does it work", "process", "steps", "how do you build", "development process", "how do you work", "project flow", "workflow", "procedure", "methodology");
+            Score(scores, Intent.TechInquiry, msg, 4, "technology", "tech stack", "framework", "programming language", "platform", "tools you use", "what technology", "built with", "developed with", "language", "react", "dotnet", ".net", "kotlin", "flutter", "java", "python", "database", "sql", "mysql");
+            Score(scores, Intent.SupportInquiry, msg, 4, "support", "maintenance", "after delivery", "post launch", "bug fix", "update", "upgrade", "warranty", "after sales", "service after", "what happens after", "ongoing support", "annual maintenance", "amc");
+            Score(scores, Intent.ContactInquiry, msg, 4, "contact", "reach you", "phone", "email", "address", "get in touch", "call you", "whatsapp", "your number", "your email", "office", "location", "where are you", "how to contact", "consultation", "free consultation", "book a call", "schedule");
+            Score(scores, Intent.BusinessIntro, msg, 4, "i have", "i run", "i own", "i manage", "i operate", "we have", "we run", "we own", "we manage", "we operate", "my business", "my company", "my shop", "my store", "my factory", "our business", "our company", "i am a", "i'm a", "i am an", "i'm an", "we are a", "we're a");
+            Score(scores, Intent.ProblemReport, msg, 3, "problem", "issue", "challenge", "difficulty", "struggle", "trouble", "slow", "manual", "paperwork", "lose track", "no record", "forget", "confused", "waste time", "not efficient", "hard to manage", "hard to track", "difficult", "cannot track", "can't track", "losing data", "no system", "no software", "outdated", "facing", "i face", "we face", "pain point", "not working", "annoying", "frustrating", "tedious", "time consuming", "repetitive", "duplicate", "inaccurate", "mismatch", "shortage", "overstock", "delay", "late", "human error", "calculation mistake");
+            Score(scores, Intent.FeatureInquiry, msg, 3, "feature", "functionality", "what does it include", "what will it have", "what is included", "tell me more", "more details", "elaborate", "explain", "what else", "anything else", "other features", "what about", "can you also", "more about", "expand on", "what if", "what all", "specifications", "modules", "capabilities", "does it include", "will it have");
+            Score(scores, Intent.Help, msg, 3, "help", "what can you do", "assist", "guide me", "i don't know", "not sure", "confused", "where to start", "how to begin", "what should i ask");
+
+            if (Industries.Any(i => i.MatchesMessage(msg)) &&
+                Has(msg, "i have", "i run", "i own", "my", "our", "we", "i am", "i'm", "we are", "we're", "i operate", "we operate"))
+                scores[Intent.BusinessIntro] += 5;
+
+            if (ctx.HasBusinessContext && ctx.TurnCount > 1)
+            {
+                scores[Intent.FollowUp] += 2;
+                if (Has(msg, "yes", "sure", "ok", "okay", "alright", "go ahead", "proceed", "sounds good", "great", "perfect", "definitely", "of course", "absolutely", "please", "tell me", "explain", "what about", "how about", "and", "also", "what else", "can you", "could you", "would you", "should i", "do you", "is it", "are you", "will you", "how do i", "how can i"))
+                    scores[Intent.FollowUp] += 3;
+                if (msg.Length < 60) scores[Intent.FollowUp] += 2;
+            }
+
+            if (scores[Intent.Greeting] >= 5 && msg.Split(' ').Length <= 3)
+                return Intent.Greeting;
+
+            var best = scores.OrderByDescending(kv => kv.Value).First();
+            return best.Value >= 2 ? best.Key : Intent.Unknown;
+        }
+
+        // ─────────────────────────────────────────────────────────────────────
+        //  HANDLERS
+        // ─────────────────────────────────────────────────────────────────────
 
         private string HandleGreeting(SessionContext ctx)
         {
             if (ctx.TurnCount > 0 && ctx.HasBusinessContext)
             {
-                var ind = ctx.KnownIndustries[0];
-                return $"Welcome back! We were discussing solutions for your {ind.Emoji} **{ind.Label}** business. How can I help you further? Feel free to ask about features, pricing, timelines, or anything else!";
+                var ind = ctx.KnownIndustries.FirstOrDefault();
+                return ind != null
+                    ? $"Welcome back! We were discussing solutions for your {ind.Emoji} **{ind.Label}** business. What would you like to know — features, pricing, timelines, or something else?"
+                    : "Welcome back! How can I help you further?";
             }
             return Pick(new[]
             {
-                "Hello! I'm CodeMind's AI assistant. Describe your business and I'll suggest the perfect software solution — or ask me anything about our services, industries, or pricing!",
-                "Hi there! Welcome to CodeMind Software Solutions. Tell me what kind of business you run and I'll tailor a recommendation just for you!",
-                "Hey! Great to have you here. What kind of business are you looking to digitise? I'll suggest exactly what CodeMind can build for you."
+                "Hello! I'm CodeMind's AI assistant. Tell me about your business and I'll suggest exactly the right software solution — including real pricing!",
+                "Hi there! Welcome to CodeMind Software Solutions. What kind of business do you run? I'll tailor a recommendation just for you.",
+                "Hey! Describe your business or a problem you're facing and I'll suggest what CodeMind can build for you — with a real cost estimate."
             });
         }
 
         private string HandleThankYou(SessionContext ctx)
         {
-            if (ctx.HasBusinessContext)
-            {
-                var ind = ctx.KnownIndustries[0];
-                return $"You're welcome! 😊 If you have more questions about your {ind.Emoji} **{ind.Label}** solution — features, pricing, timelines, or anything else — just ask. We're here to help!";
-            }
-            return "You're welcome! 😊 Is there anything else I can help you with about our services or solutions?";
+            var ind = ctx.KnownIndustries.FirstOrDefault();
+            return ind != null
+                ? $"You're welcome! 😊 If you have more questions about your {ind.Emoji} **{ind.Label}** solution — features, pricing, timelines — just ask!"
+                : "You're welcome! 😊 Anything else I can help you with?";
         }
 
-        private string HandleBusinessIntro(string msg, string raw, SessionContext ctx)
+        private string HandleBusinessIntro(string msg, SessionContext ctx)
         {
             var matched = Industries.Where(i => i.MatchesMessage(msg)).ToList();
-            if (matched.Count > 0) return BuildSolutionResponse(matched, msg);
+            if (matched.Count > 0) return BuildSolutionResponse(matched, msg, ctx);
 
-            return "That sounds like a great business! CodeMind builds **custom software tailored exactly to your needs**.\n\n" +
-                   "To give you the best recommendation, could you tell me:\n" +
-                   "• What **industry** or sector are you in?\n" +
-                   "• What is the **biggest problem** you want software to solve?\n" +
-                   "• Who will use it — your staff, your customers, or both?\n\n" +
-                   "The more you share, the better I can tailor my suggestion!";
+            return "That sounds great! To give you the most accurate recommendation (with real pricing), could you tell me:\n\n" +
+                   "1️⃣ **What industry are you in?** (retail, manufacturing, healthcare, restaurant, etc.)\n" +
+                   "2️⃣ **What's your biggest operational challenge right now?**\n" +
+                   "3️⃣ **Roughly how many staff/users will use the system?**\n\n" +
+                   "The more specific you are, the more precise the estimate!";
         }
 
         private string HandleProblem(string msg, SessionContext ctx)
         {
-            var sb = new StringBuilder();
             var industries = ctx.HasBusinessContext ? ctx.KnownIndustries
                            : Industries.Where(i => i.MatchesMessage(msg)).ToList();
 
@@ -588,7 +644,8 @@ namespace Website.Services
                 ? $"your {industries[0].Emoji} **{industries[0].Label}** business"
                 : "your business";
 
-            sb.AppendLine($"🔍 **Understood! Here's how CodeMind can solve that for {bizLabel}:**\n");
+            var sb = new StringBuilder();
+            sb.AppendLine($"🔍 **Understood — here's how CodeMind solves that for {bizLabel}:**\n");
 
             var solutions = ExtractSolutions(msg, industries);
             foreach (var sol in solutions)
@@ -596,140 +653,171 @@ namespace Website.Services
 
             if (industries.Count > 0)
             {
-                sb.AppendLine($"\n**Related features we build for {industries[0].Label}:**");
+                sb.AppendLine($"\n**Typical {industries[0].Label} system includes:**");
                 foreach (var ex in industries[0].Examples.Take(4))
                     sb.AppendLine($"• {ex}");
             }
 
-            sb.AppendLine("\nWould you like to know more about any of these features, or shall we talk **pricing** and **timelines**?");
+            var detectedModules = ModuleDetector.DetectModules(msg + " " + ctx.CombinedUserText);
+            if (detectedModules.Count >= 2 && !ctx.PriceAlreadyGiven)
+                sb.AppendLine("\n" + BuildInlineEstimate(detectedModules, industries, ctx));
+            else
+                sb.AppendLine("\nWould you like a **cost estimate** or details on any of these features?");
+
             return sb.ToString().Trim();
         }
 
         private string HandleFeatureInquiry(string msg, SessionContext ctx)
         {
-            if (!ctx.HasBusinessContext)
-                return AllServices();
+            if (!ctx.HasBusinessContext) return AllServices();
 
-            var sb = new StringBuilder();
             var ind = ctx.KnownIndustries[0];
+            var sb = new StringBuilder();
 
-            sb.AppendLine($"{ind.Emoji} **Complete Feature Set for {ind.Label} Businesses:**\n");
+            sb.AppendLine($"{ind.Emoji} **Full Feature Set for {ind.Label} Businesses:**\n");
             for (int i = 0; i < ind.Examples.Length; i++)
                 sb.AppendLine($"{i + 1}. {ind.Examples[i]}");
 
-            // Add recommended service details
             foreach (var svcKey in ind.RecommendedServices.Take(2))
             {
                 if (Services.TryGetValue(svcKey, out var svc))
                 {
-                    sb.AppendLine($"\n{svc.Emoji} **{svc.Title} features:**");
+                    sb.AppendLine($"\n{svc.Emoji} **{svc.Title} capabilities:**");
                     foreach (var b in svc.Bullets.Take(4))
                         sb.AppendLine($"  • {b}");
                 }
             }
 
-            sb.AppendLine("\nWant to know about **pricing**, **timelines**, or a specific feature in detail? Just ask!");
+            if (!ctx.PriceAlreadyGiven)
+            {
+                var modules = ctx.MentionedModules.Count > 0
+                    ? ctx.MentionedModules
+                    : ModuleDetector.DetectModules(ctx.CombinedUserText);
+                if (modules.Count >= 2)
+                    sb.AppendLine("\n" + BuildInlineEstimate(modules, ctx.KnownIndustries, ctx));
+            }
+
+            sb.AppendLine("\nWant a **full itemised price breakdown**, or tell me which features to include?");
             return sb.ToString().Trim();
         }
 
-        private string HandleFollowUp(string msg, string raw, SessionContext ctx)
+        // ── Contextual intelligent price handler ─────────────────────────────
+
+        private string HandlePrice(string msg, SessionContext ctx)
         {
-            // Determine sub-intent of the follow-up
-            if (Has(msg, "how much","cost","price","pricing","rate","charges","fee","quote","budget","₹","inr","rupee","affordable","expensive"))
-                return HandlePrice(ctx);
+            var allModules = ctx.MentionedModules.Count > 0
+                ? ctx.MentionedModules
+                : ModuleDetector.DetectModules(ctx.CombinedUserText);
 
-            if (Has(msg, "how long","timeline","duration","days","weeks","months","when","delivery","how quickly","fast","quick","turnaround"))
-                return HandleTimeline(ctx);
+            var platformKeys = ModuleDetector.DetectPlatformKeys(ctx.CombinedUserText, ctx.KnownIndustries, allModules);
+            var lineItems = platformKeys.Concat(allModules).Distinct().ToList();
 
-            if (Has(msg, "problem","issue","challenge","difficulty","struggle","trouble","slow","manual","paperwork","track","cannot","can't","lose","losing","error","mistake","delay","late","tedious","repetitive","facing","i face","we face"))
-                return HandleProblem(msg, ctx);
+            if (lineItems.Count >= 1 && ctx.HasBusinessContext)
+                return BuildDetailedEstimate(lineItems, ctx);
 
-            if (Has(msg, "feature","functionality","what does it include","what will it have","tell me more","more details","elaborate","explain","what else","anything else","other features","what about","what all","specifications","modules","capabilities","what can","does it include","will it have"))
-                return HandleFeatureInquiry(msg, ctx);
+            if (ctx.KnownIndustries.Count > 0 && allModules.Count == 0)
+                return AskForFeaturesClarification(ctx);
 
-            if (Has(msg, "support","maintenance","after","post","bug","update","upgrade","warranty","service after"))
-                return SupportInfo();
-
-            if (Has(msg, "process","how do you","how does","steps","workflow","methodology","how you work","your process"))
-                return HowItWorks();
-
-            if (Has(msg, "technology","tech","framework","language","built with","developed with","what technology"))
-                return TechnologyInfo();
-
-            if (Has(msg, "testimonial","review","client","feedback","success","case","who have you","past","portfolio"))
-                return Testimonials();
-
-            if (Has(msg, "contact","reach","phone","email","call","whatsapp","address","consult","book","schedule","meeting","consultation"))
-                return ContactInfo();
-
-            // Generic follow-up — give a contextual summary of what else they can ask
-            if (ctx.HasBusinessContext)
-            {
-                var ind = ctx.KnownIndustries[0];
-                return $"{ind.Emoji} I'm here to help with your **{ind.Label}** business solution!\n\n" +
-                       $"You can ask me about:\n" +
-                       $"• 📋 **Features** — what exactly will the system include\n" +
-                       $"• 💰 **Pricing** — estimated cost for your solution\n" +
-                       $"• ⏱️ **Timeline** — how long it takes to build\n" +
-                       $"• 🔧 **Problems** — describe a challenge and I'll explain how we solve it\n" +
-                       $"• 📞 **Next steps** — how to get started with a free consultation\n\n" +
-                       $"What would you like to know?";
-            }
-
-            return HandleUnknown(msg, ctx);
+            return GenericPricingGuide();
         }
 
-        private string HandleServiceInquiry(string msg, SessionContext ctx)
-        {
-            // Specific service requested
-            if (Has(msg, "android","mobile app","play store","smartphone app","phone app","android app","flutter","mobile application"))
-                return ServiceDetail("android", ctx);
-            if (Has(msg, "website","web app","web development","web design","web portal","online portal","ecommerce website","e-commerce website","webapp"))
-                return ServiceDetail("web", ctx);
-            if (Has(msg, "desktop","windows app","pc software","desktop app","computer software","erp","billing software","pos software"))
-                return ServiceDetail("desktop", ctx);
-            if (Has(msg, "iot","smart device","sensor","remote monitor","connected device","automation","smart factory","machine monitoring"))
-                return ServiceDetail("iot", ctx);
-            if (Has(msg, "digital marketing","seo","social media","marketing","advertise","google ranking","online marketing","google ads","meta ads","instagram"))
-                return ServiceDetail("marketing", ctx);
-
-            return AllServices();
-        }
-
-        private string HandlePrice(SessionContext ctx)
+        private string BuildDetailedEstimate(List<string> lineItems, SessionContext ctx)
         {
             var sb = new StringBuilder();
+            var ind = ctx.KnownIndustries.FirstOrDefault();
+            string bizLabel = ind != null ? $"{ind.Emoji} **{ind.Label}**" : "your business";
 
-            if (ctx.HasBusinessContext)
+            sb.AppendLine($"💰 **Custom Price Estimate for {bizLabel}**\n");
+
+            if (ctx.BusinessScale != "small")
+                sb.AppendLine($"*Scaled for a **{ctx.BusinessScale}-scale** operation.*\n");
+
+            int branches = ctx.MentionedNumbers.Where(n => n is >= 2 and <= 20).DefaultIfEmpty(1).Max();
+            if (branches > 1)
+                sb.AppendLine($"*Includes multi-branch support for **{branches} locations**.*\n");
+
+            var (tableText, totalMin, totalMax, totalWeeks) = PricingEngine.BuildEstimate(lineItems, ctx);
+
+            if (!string.IsNullOrEmpty(tableText))
             {
-                var ind = ctx.KnownIndustries[0];
-                sb.AppendLine($"💰 **Pricing Estimate for Your {ind.Emoji} {ind.Label} Solution:**\n");
-            }
-            else
-            {
-                sb.AppendLine("💰 **Pricing Guide — CodeMind Software Solutions:**\n");
+                sb.AppendLine("**Components included:**\n");
+                foreach (var line in tableText.Split('\n').Where(l => l.Trim().Length > 0))
+                {
+                    var parts = line.Split('|').Select(p => p.Trim()).Where(p => p.Length > 0).ToList();
+                    if (parts.Count >= 3)
+                        sb.AppendLine($"  • **{parts[0]}** — {parts[1]} ({parts[2]})");
+                    else if (parts.Count == 2)
+                        sb.AppendLine($"  • **{parts[0]}** — {parts[1]}");
+                }
             }
 
-            sb.AppendLine("Every project is scoped individually based on features and complexity. Here's a general guide:\n");
-            sb.AppendLine("🖥️ **Desktop / ERP / Management Software**");
-            sb.AppendLine("  • Basic billing / inventory app: **3–5 weeks | ₹20,000 – ₹60,000**");
-            sb.AppendLine("  • Mid-range management system: **6–10 weeks | ₹60,000 – ₹1,50,000**");
-            sb.AppendLine("  • Full ERP (multi-module): **3–5 months | ₹1,50,000 – ₹5,00,000**\n");
-            sb.AppendLine("📱 **Mobile App (Android)**");
-            sb.AppendLine("  • Simple utility app: **4–8 weeks | ₹30,000 – ₹80,000**");
-            sb.AppendLine("  • Feature-rich business app: **3–5 months | ₹80,000 – ₹3,00,000**\n");
-            sb.AppendLine("🌐 **Website / Web Portal**");
-            sb.AppendLine("  • Business website: **2–4 weeks | ₹12,000 – ₹40,000**");
-            sb.AppendLine("  • E-commerce store: **6–10 weeks | ₹40,000 – ₹1,50,000**");
-            sb.AppendLine("  • Custom web portal / dashboard: **8–16 weeks | ₹80,000 – ₹3,00,000**\n");
-            sb.AppendLine("📡 **IoT / Automation**");
-            sb.AppendLine("  • Single-device monitoring: **4–8 weeks | ₹40,000 – ₹1,20,000**");
-            sb.AppendLine("  • Multi-device + dashboard: **3–6 months | ₹1,00,000 – ₹4,00,000**\n");
-            sb.AppendLine("📣 **Digital Marketing** — Monthly retainer from **₹8,000/month**\n");
-            sb.AppendLine("📞 **For an exact quote**, use our **Contact section** for a **free consultation** — our team will assess your exact requirements and give you a detailed proposal at no cost!");
+            if (totalMin > 0)
+            {
+                sb.AppendLine($"\n**💵 Total Estimated Investment: ₹{totalMin}K – ₹{totalMax}K**");
+                sb.AppendLine($"**⏱️ Estimated Timeline: {totalWeeks} weeks**");
+            }
+
+            sb.AppendLine("\n**Included in this price:**");
+            sb.AppendLine("✓ Fully custom development (no off-the-shelf product)");
+            sb.AppendLine("✓ Full testing and quality assurance");
+            sb.AppendLine("✓ Staff training and handover");
+            sb.AppendLine("✓ 6 months post-delivery support and bug fixes");
+            sb.AppendLine("✓ Complete source code and documentation");
+
+            sb.AppendLine("\n**What can affect this estimate:**");
+            sb.AppendLine("• Each additional major module adds ₹8K–₹25K");
+            sb.AppendLine("• Complex workflows or extra user roles: +10–25%");
+            sb.AppendLine("• Third-party integrations (Tally, payment gateway): ₹5K–₹20K each");
+            sb.AppendLine("• Urgent/fast delivery (<4 weeks): +15–20% premium");
+
+            sb.AppendLine("\n📞 This is a preliminary estimate. For a final no-obligation quote, **fill the Contact form** — our team gives you a precise proposal within 24 hours, free of charge.");
+            sb.AppendLine("\nWant me to add/remove any component, or explain what any item includes?");
 
             return sb.ToString().Trim();
         }
+
+        private string BuildInlineEstimate(List<string> modules, List<IndustryEntry> industries, SessionContext ctx)
+        {
+            var platformKeys = ModuleDetector.DetectPlatformKeys(ctx.CombinedUserText, industries, modules);
+            var lineItems = platformKeys.Concat(modules).Distinct().ToList();
+            if (lineItems.Count == 0) return "";
+
+            var (_, totalMin, totalMax, totalWeeks) = PricingEngine.BuildEstimate(lineItems, ctx);
+            if (totalMin == 0) return "";
+
+            return $"💡 **Rough estimate** based on what you've described: **₹{totalMin}K – ₹{totalMax}K** in approximately **{totalWeeks} weeks**. " +
+                   "Ask me **\"show me the full price breakdown\"** for a detailed itemised estimate!";
+        }
+
+        private string AskForFeaturesClarification(SessionContext ctx)
+        {
+            var ind = ctx.KnownIndustries[0];
+            return $"To give you an accurate price for your {ind.Emoji} **{ind.Label}** software, I need to know the scope.\n\n" +
+                   $"Which of these do you need?\n\n" +
+                   string.Join("\n", ind.Examples.Take(6).Select((e, i) => $"{(char)('A' + i)}) {e}")) +
+                   $"\n\nAlso helpful:\n" +
+                   $"• **How many staff** will use it?\n" +
+                   $"• **Single location or multiple branches?**\n" +
+                   $"• **Mobile app** needed, or desktop/web only?\n\n" +
+                   $"Once I know this, I'll give you a real itemised number — not just a generic range!";
+        }
+
+        private string GenericPricingGuide() =>
+            "💰 **CodeMind Pricing Guide**\n\n" +
+            "Pricing depends on the features you need. Here's a broad range:\n\n" +
+            "🖥️ **Desktop / Management Software**\n" +
+            "  • Basic billing or booking: **₹20K – ₹60K** (3–5 weeks)\n" +
+            "  • Multi-module management system: **₹60K – ₹1.5L** (6–12 weeks)\n" +
+            "  • Full ERP: **₹1.5L – ₹5L** (3–6 months)\n\n" +
+            "📱 **Android Mobile App**\n" +
+            "  • Simple utility app: **₹30K – ₹80K** (6–8 weeks)\n" +
+            "  • Feature-rich business app: **₹80K – ₹3L** (3–5 months)\n\n" +
+            "🌐 **Website / Web Portal**\n" +
+            "  • Business website: **₹12K – ₹40K** (2–4 weeks)\n" +
+            "  • E-commerce / booking portal: **₹40K – ₹1.5L** (6–10 weeks)\n\n" +
+            "📡 **IoT / Automation**: **₹40K – ₹4L** depending on scale\n" +
+            "📣 **Digital Marketing**: from **₹8K/month**\n\n" +
+            "💡 **For a precise estimate** — tell me your industry + what features you need, and I'll give you a specific itemised quote right here in chat!";
 
         private string HandleTimeline(SessionContext ctx)
         {
@@ -738,167 +826,192 @@ namespace Website.Services
             if (ctx.HasBusinessContext)
             {
                 var ind = ctx.KnownIndustries[0];
-                sb.AppendLine($"⏱️ **Typical Timelines for {ind.Emoji} {ind.Label} Solutions:**\n");
+                sb.AppendLine($"⏱️ **Timeline Estimate for {ind.Emoji} {ind.Label}:**\n");
+
+                var modules = ctx.MentionedModules.Count > 0 ? ctx.MentionedModules : ModuleDetector.DetectModules(ctx.CombinedUserText);
+                var platforms = ModuleDetector.DetectPlatformKeys(ctx.CombinedUserText, ctx.KnownIndustries, modules);
+                var allItems = platforms.Concat(modules).Distinct().ToList();
+
+                if (allItems.Count > 0)
+                {
+                    var (_, _, _, totalWeeks) = PricingEngine.BuildEstimate(allItems, ctx);
+                    if (totalWeeks > 0)
+                        sb.AppendLine($"Based on what you've described, your solution would take approximately **{totalWeeks} weeks** to build.\n");
+                }
             }
             else
-            {
                 sb.AppendLine("⏱️ **Development Timelines — CodeMind:**\n");
-            }
 
-            sb.AppendLine("Timelines depend on scope and feature count. Here's what to expect:\n");
-            sb.AppendLine("• **Simple billing / booking system**: 3–5 weeks");
-            sb.AppendLine("• **Mobile app (Android)**: 6–12 weeks");
-            sb.AppendLine("• **Business website**: 2–4 weeks");
-            sb.AppendLine("• **E-commerce store**: 6–10 weeks");
-            sb.AppendLine("• **Full management system (multi-module)**: 10–20 weeks");
-            sb.AppendLine("• **Full ERP system**: 3–6 months\n");
-            sb.AppendLine("**Our delivery process:**");
-            sb.AppendLine("1. Free consultation & requirement gathering (1–2 days)");
-            sb.AppendLine("2. Proposal + wireframes shared (3–5 days)");
-            sb.AppendLine("3. Development with weekly progress updates");
-            sb.AppendLine("4. Testing and client review");
-            sb.AppendLine("5. Delivery and staff training\n");
-            sb.AppendLine("📞 Contact us for an exact timeline for your specific project — consultation is free!");
+            sb.AppendLine("General timelines:\n");
+            sb.AppendLine("• Basic billing / booking system: **3–5 weeks**");
+            sb.AppendLine("• Android mobile app: **6–12 weeks**");
+            sb.AppendLine("• Business website: **2–4 weeks**");
+            sb.AppendLine("• E-commerce store: **6–10 weeks**");
+            sb.AppendLine("• Full management system: **10–20 weeks**");
+            sb.AppendLine("• Full ERP: **3–6 months**\n");
+            sb.AppendLine("**Our process:**");
+            sb.AppendLine("1. Free consultation & requirements (1–2 days)");
+            sb.AppendLine("2. Proposal + wireframes (3–5 days)");
+            sb.AppendLine("3. Development with weekly demos");
+            sb.AppendLine("4. Testing, feedback & revisions");
+            sb.AppendLine("5. Delivery, training & go-live\n");
+            sb.AppendLine("Want me to estimate the timeline for your specific requirements?");
 
             return sb.ToString().Trim();
+        }
+
+        private string HandleFollowUp(string msg, SessionContext ctx)
+        {
+            if (Has(msg, "how much", "cost", "price", "pricing", "rate", "charges", "fee", "quote", "budget", "₹", "inr", "rupee", "affordable", "expensive", "estimate", "investment", "breakdown", "itemis", "itemiz", "ballpark"))
+                return HandlePrice(msg, ctx);
+            if (Has(msg, "how long", "timeline", "duration", "days", "weeks", "months", "when", "delivery", "how quickly", "fast", "quick", "turnaround"))
+                return HandleTimeline(ctx);
+            if (Has(msg, "problem", "issue", "challenge", "difficulty", "struggle", "trouble", "slow", "manual", "paperwork", "track", "cannot", "can't", "lose", "losing", "error", "mistake", "delay", "late", "tedious", "facing", "i face", "we face"))
+                return HandleProblem(msg, ctx);
+            if (Has(msg, "feature", "functionality", "what does it include", "what will it have", "tell me more", "more details", "elaborate", "explain", "what else", "anything else", "other features", "what about", "what all", "specifications", "modules", "capabilities", "what can", "does it include", "will it have"))
+                return HandleFeatureInquiry(msg, ctx);
+            if (Has(msg, "support", "maintenance", "after", "post", "bug", "update", "upgrade", "warranty", "service after", "amc"))
+                return SupportInfo();
+            if (Has(msg, "process", "how do you", "how does", "steps", "workflow", "methodology", "your process"))
+                return HowItWorks();
+            if (Has(msg, "technology", "tech", "framework", "language", "built with", "developed with", "what technology"))
+                return TechnologyInfo();
+            if (Has(msg, "testimonial", "review", "client", "feedback", "success", "case", "who have you", "past", "portfolio"))
+                return Testimonials();
+            if (Has(msg, "contact", "reach", "phone", "email", "call", "whatsapp", "address", "consult", "book", "schedule", "meeting", "consultation"))
+                return ContactInfo();
+
+            if (ctx.HasBusinessContext)
+            {
+                var ind = ctx.KnownIndustries.FirstOrDefault();
+                string lbl = ind != null ? $"{ind.Emoji} **{ind.Label}**" : "your business";
+                return $"I'm here to help with your {lbl} solution! You can ask:\n\n" +
+                       "• 📋 **\"What features will it include?\"**\n" +
+                       "• 💰 **\"How much will it cost?\"** — itemised estimate\n" +
+                       "• ⏱️ **\"How long will it take?\"**\n" +
+                       "• 🔍 **Describe a specific problem** — I'll explain how we solve it\n" +
+                       "• 📞 **\"How do I get started?\"**";
+            }
+
+            return HandleUnknown(msg, ctx);
+        }
+
+        private string HandleServiceInquiry(string msg, SessionContext ctx)
+        {
+            if (Has(msg, "android", "mobile app", "play store", "smartphone app", "phone app", "android app", "flutter", "mobile application"))
+                return ServiceDetail("android", ctx);
+            if (Has(msg, "website", "web app", "web development", "web design", "web portal", "online portal", "ecommerce website", "webapp"))
+                return ServiceDetail("web", ctx);
+            if (Has(msg, "desktop", "windows app", "pc software", "desktop app", "computer software", "erp", "billing software", "pos software"))
+                return ServiceDetail("desktop", ctx);
+            if (Has(msg, "iot", "smart device", "sensor", "remote monitor", "connected device", "automation", "smart factory", "machine monitoring"))
+                return ServiceDetail("iot", ctx);
+            if (Has(msg, "digital marketing", "seo", "social media", "marketing", "advertise", "google ranking", "online marketing", "google ads", "meta ads", "instagram"))
+                return ServiceDetail("marketing", ctx);
+            return AllServices();
         }
 
         private string HandleUnknown(string msg, SessionContext ctx)
         {
-            // Try to match any industry keyword and give a business response
             var matched = Industries.Where(i => i.MatchesMessage(msg)).ToList();
-            if (matched.Count > 0) return BuildSolutionResponse(matched, msg);
+            if (matched.Count > 0) return BuildSolutionResponse(matched, msg, ctx);
+            if (ctx.HasBusinessContext) return HandleFollowUp(msg, ctx);
 
-            // If context exists, use it
-            if (ctx.HasBusinessContext)
-                return HandleFollowUp(msg, msg, ctx);
-
-            // Extract any meaningful topic
             string topic = "";
-            if (Has(msg, "app","application","software","system","platform","tool","solution","program","programme")) topic = "software solution";
-            else if (Has(msg, "online","website","digital","internet")) topic = "web solution";
-            else if (Has(msg, "manage","management","track","tracking","monitor")) topic = "management system";
-            else if (Has(msg, "automate","automation","automatic")) topic = "automation solution";
+            if (Has(msg, "app", "application", "software", "system", "platform", "tool", "solution", "program")) topic = "software solution";
+            else if (Has(msg, "online", "website", "digital", "internet")) topic = "web solution";
+            else if (Has(msg, "manage", "management", "track", "tracking", "monitor")) topic = "management system";
+            else if (Has(msg, "automate", "automation", "automatic")) topic = "automation solution";
 
             if (!string.IsNullOrEmpty(topic))
-                return $"It sounds like you're interested in a **{topic}**! CodeMind specialises in building custom software for all kinds of businesses.\n\n" +
-                       "To give you the best recommendation, tell me:\n" +
-                       "• What **type of business** do you run?\n" +
-                       "• What specific **problem** are you trying to solve?\n\n" +
-                       "💡 *Example: \"I run a retail shop and I need a billing and inventory system\"*";
+                return $"Sounds like you need a **{topic}**! CodeMind builds custom software for all business types.\n\n" +
+                       "To give you the best recommendation with real pricing, tell me:\n" +
+                       "• **What type of business** do you run?\n" +
+                       "• **What specific problem** are you solving?\n\n" +
+                       "💡 *Example: \"I run a retail shop and struggle with billing and stock tracking\"*";
 
-            return "I'm CodeMind's AI assistant, here to help you find the right software solution! 😊\n\n" +
-                   "You can ask me:\n" +
-                   "• **\"I have a [your business type] business, how can you help?\"**\n" +
-                   "• **\"What services do you offer?\"**\n" +
-                   "• **\"How much does a billing system cost?\"**\n" +
-                   "• **\"I face issues tracking my inventory\"**\n\n" +
-                   "Just describe your business or problem and I'll take it from there!";
+            return "I'm CodeMind's AI assistant — here to help you find the right software! 😊\n\n" +
+                   "Try asking:\n" +
+                   "• **\"I have a [business type], how can you help?\"**\n" +
+                   "• **\"What does a billing system cost?\"**\n" +
+                   "• **\"I struggle with tracking my inventory\"**\n" +
+                   "• **\"Show me your services\"**";
         }
 
-        // ────────────────────────────────────────────────────────────────────
+        // ─────────────────────────────────────────────────────────────────────
         //  SOLUTION BUILDER
-        // ────────────────────────────────────────────────────────────────────
+        // ─────────────────────────────────────────────────────────────────────
 
-        private string BuildSolutionResponse(List<IndustryEntry> industries, string msg)
+        private string BuildSolutionResponse(List<IndustryEntry> industries, string msg, SessionContext ctx)
         {
             var sb = new StringBuilder();
             var ind = industries[0];
 
-            sb.AppendLine($"{ind.Emoji} **Great! CodeMind has solid experience in {ind.Label}.**\n");
-            sb.AppendLine($"We build custom software for {ind.Description}.\n");
-            sb.AppendLine("**Here's what we can build for you:**");
+            sb.AppendLine($"{ind.Emoji} **Great! CodeMind has solid experience building software for {ind.Label} businesses.**\n");
+            sb.AppendLine($"We work with {ind.Description}.\n");
+            sb.AppendLine("**We typically build:**");
             foreach (var ex in ind.Examples)
                 sb.AppendLine($"✓ {ex}");
 
-            // Recommended services
-            sb.AppendLine("\n**Recommended Solutions:**");
+            sb.AppendLine("\n**Recommended approach:**");
             foreach (var key in ind.RecommendedServices.Take(3))
-            {
                 if (Services.TryGetValue(key, out var svc))
                     sb.AppendLine($"• {svc.Emoji} **{svc.Title}** — {svc.Bullets[0]}");
-            }
 
-            // Specific insight
             var insight = GetIndustryInsight(msg, ind.Label);
             if (insight != null)
-                sb.AppendLine($"\n💡 **Specifically for you:** {insight}");
+                sb.AppendLine($"\n💡 **Specifically:** {insight}");
 
-            sb.AppendLine("\nFeel free to tell me any **specific problem or challenge** you face — or ask about **features**, **pricing**, or **timelines** and I'll give you a detailed answer!");
+            var detectedModules = ModuleDetector.DetectModules(msg + " " + ctx.CombinedUserText);
+            if (detectedModules.Count >= 2)
+                sb.AppendLine("\n" + BuildInlineEstimate(detectedModules, industries, ctx));
+            else
+                sb.AppendLine("\nTell me which features you need and I'll give you a **specific cost estimate** right here!");
 
             return sb.ToString().Trim();
         }
 
-        // ────────────────────────────────────────────────────────────────────
+        // ─────────────────────────────────────────────────────────────────────
         //  PROBLEM → SOLUTION MAPPER
-        // ────────────────────────────────────────────────────────────────────
+        // ─────────────────────────────────────────────────────────────────────
 
         private static List<string> ExtractSolutions(string msg, List<IndustryEntry> industries)
         {
             var sols = new List<string>();
+            if (Has(msg, "manual", "paper", "paperwork", "register", "notebook", "pen", "handwritten", "excel", "spreadsheet"))
+                sols.Add("Replace paper registers/Excel with a **digital management system** — records stored safely, searchable instantly");
+            if (Has(msg, "track", "lose track", "cannot track", "can't track", "no record", "visibility", "monitor"))
+                sols.Add("**Real-time tracking dashboard** — see stock, output, orders, or any KPI at a glance from phone or computer");
+            if (Has(msg, "inventory", "stock", "raw material", "material", "ingredient", "goods"))
+                sols.Add("**Inventory management** — live stock levels, low-stock alerts, automatic purchase order generation");
+            if (Has(msg, "billing", "invoice", "payment", "collection", "dues", "unpaid", "receipt", "gst", "tax"))
+                sols.Add("**Billing & invoicing software** — GST-compliant bills in seconds, track paid/pending, auto payment reminders");
+            if (Has(msg, "production", "output", "yield", "batch", "manufacture", "produce", "process"))
+                sols.Add("**Production tracking** — daily output per batch, actual vs planned comparison, wastage tracking");
+            if (Has(msg, "quality", "defect", "rejection", "inspection", "standard", "qc", "qa"))
+                sols.Add("**Quality control module** — digital checklists, defect logging, rejection tracking");
+            if (Has(msg, "staff", "employee", "worker", "attendance", "salary", "payroll", "shift", "leave"))
+                sols.Add("**Staff management** — attendance, shifts, leave, salary calculation, payslip generation");
+            if (Has(msg, "customer", "client", "buyer", "lead", "enquiry", "crm", "contact"))
+                sols.Add("**Customer management (CRM)** — full purchase history, follow-up reminders, loyalty tracking");
+            if (Has(msg, "report", "analysis", "data", "insight", "decision", "analytics", "dashboard", "summary"))
+                sols.Add("**Reports & analytics** — automated daily/weekly/monthly summaries for complete visibility");
+            if (Has(msg, "delivery", "dispatch", "shipping", "logistics", "transport", "order", "fulfillment"))
+                sols.Add("**Delivery tracking** — assign orders, track status, auto-notify customers");
+            if (Has(msg, "booking", "appointment", "reservation", "schedule", "slot", "calendar"))
+                sols.Add("**Booking system** — customers self-book, reducing missed appointments and double-bookings");
+            if (Has(msg, "slow", "time consuming", "takes too long", "delay", "late", "bottleneck", "inefficient"))
+                sols.Add("**Process automation** — tasks taking hours complete in minutes; eliminate manual steps");
+            if (Has(msg, "error", "mistake", "wrong", "incorrect", "mismatch", "human error", "calculation"))
+                sols.Add("**Automated validation** — built-in checks eliminate calculation errors and mismatched records");
+            if (Has(msg, "branch", "multi location", "multi store", "multiple", "franchise", "chain"))
+                sols.Add("**Multi-branch management** — single dashboard for all locations with consolidated reports");
 
-            if (Has(msg, "manual","paper","paperwork","register","notebook","pen","handwritten","excel","spreadsheet"))
-                sols.Add("Replace paper registers and Excel sheets with a **digital management system** — every record stored safely, searchable instantly");
-
-            if (Has(msg, "track","lose track","cannot track","can't track","no record","record","monitor","visibility"))
-                sols.Add("**Real-time tracking dashboard** — see exact stock levels, production output, orders, or any KPI at a glance, from your computer or phone");
-
-            if (Has(msg, "inventory","stock","raw material","material","ingredient","supply","item","product","goods"))
-                sols.Add("**Inventory management** — live stock levels, automatic low-stock alerts, purchase order generation, and supplier tracking");
-
-            if (Has(msg, "billing","invoice","payment","collection","dues","unpaid","receipt","gst","tax"))
-                sols.Add("**Billing and invoicing software** — generate GST-compliant bills instantly, track paid/pending, send automatic payment reminders");
-
-            if (Has(msg, "production","output","yield","batch","manufacture","make","produce","process"))
-                sols.Add("**Production tracking system** — log daily output per batch, compare actual vs planned, track efficiency and wastage");
-
-            if (Has(msg, "quality","defect","rejection","inspection","standard","qc","qa","check"))
-                sols.Add("**Quality control module** — digital inspection checklists, defect logging, rejection tracking, and compliance reports");
-
-            if (Has(msg, "staff","employee","worker","labour","labor","attendance","salary","payroll","shift","overtime","leave"))
-                sols.Add("**Staff management system** — biometric or manual attendance, shift scheduling, leave tracking, salary calculation, and payslip generation");
-
-            if (Has(msg, "customer","client","buyer","walk-in","lead","enquiry","inquiry","crm","contact","database"))
-                sols.Add("**Customer management (CRM)** — complete purchase history, contact details, follow-up reminders, and loyalty tracking for every customer");
-
-            if (Has(msg, "report","analysis","data","insight","decision","information","analytics","dashboard","summary","mis"))
-                sols.Add("**Reports and analytics dashboard** — daily, weekly, monthly summaries with charts and trends so you make informed decisions");
-
-            if (Has(msg, "delivery","dispatch","shipping","logistics","transport","order","fulfillment","courier"))
-                sols.Add("**Delivery and dispatch tracking** — assign orders to drivers, track delivery status, auto-notify customers, manage returns");
-
-            if (Has(msg, "booking","appointment","reservation","schedule","slot","calendar","availability"))
-                sols.Add("**Booking and appointment system** — customers book online themselves, reducing missed appointments and double bookings");
-
-            if (Has(msg, "communication","inform","notify","alert","update","whatsapp","sms","message","reminder"))
-                sols.Add("**Automated notifications** — WhatsApp, SMS, or email alerts to customers, staff, and suppliers for important updates");
-
-            if (Has(msg, "supplier","vendor","purchase","procurement","po","order material","raw material order"))
-                sols.Add("**Supplier and procurement management** — track purchase orders, compare vendor prices, log GRN, and manage payables");
-
-            if (Has(msg, "machine","equipment","downtime","breakdown","maintenance","asset","service schedule"))
-                sols.Add("**Machine and asset maintenance tracker** — schedule preventive maintenance, log breakdowns, track repair history and costs");
-
-            if (Has(msg, "slow","slow process","time consuming","takes too long","delay","late","bottleneck","inefficient"))
-                sols.Add("**Process automation** — eliminate manual steps so tasks taking hours complete in minutes; automated workflows reduce delays and errors");
-
-            if (Has(msg, "error","mistake","wrong","incorrect","mismatch","discrepancy","human error","calculation"))
-                sols.Add("**Automated data entry and validation** — remove human errors with built-in checks; no more miscalculations or mismatched records");
-
-            if (Has(msg, "online","website","digital","internet","google","visibility","presence","social media","brand"))
-                sols.Add("**Digital presence** — professional website + digital marketing to make your business findable online and attract new customers");
-
-            if (Has(msg, "branch","multi location","multi store","multiple","franchise","chain","region"))
-                sols.Add("**Multi-branch management** — single dashboard for all locations with consolidated reports, stock transfers, and user access control");
-
-            // Fallback if nothing matched
             if (sols.Count == 0)
             {
-                sols.Add("**Custom management system** — tailored exactly to your workflow, eliminating all manual steps and paper-based processes");
-                sols.Add("**Centralised data platform** — all your business information in one secure system, accessible from office, home, or phone");
-                sols.Add("**Automated reporting** — daily summaries delivered to you automatically, so you always have complete visibility");
-                if (industries.Count > 0)
-                    sols.Add($"**{industries[0].Label}-specific modules** — built by developers who have already solved these problems for similar businesses");
+                sols.Add("**Custom management system** — tailored to your exact workflow, eliminating all manual processes");
+                sols.Add("**Centralised data platform** — all business data in one secure system, accessible anywhere");
+                sols.Add("**Automated reporting** — daily summaries delivered automatically");
             }
 
             return sols.Distinct().Take(5).ToList();
@@ -906,158 +1019,130 @@ namespace Website.Services
 
         private static string? GetIndustryInsight(string msg, string industryLabel)
         {
-            var label = industryLabel.ToLower();
-
-            if (Has(msg, "flour mill","flour milling","grain mill","rice mill","dal mill","pulse mill","oil mill") || label.Contains("manufactur"))
-            {
-                if (Has(msg, "flour","milling","grain","rice","dal","pulse","oil mill"))
-                    return "For a milling business, we build a **production tracking system** monitoring daily output, raw material (input vs flour/oil output), batch-wise yield, packaging, and dispatch — full digital control of your mill from one screen.";
-                return "For manufacturing, an **ERP system** covers production planning, raw material tracking, quality control, worker attendance, and dispatch — all departments in one integrated platform.";
-            }
-            if (Has(msg, "steel","iron","metal","fabricat")) return "For a fabrication business, we build **job order and material tracking** — log every order, track raw material consumed per job, manage cutting/welding stages, and auto-generate delivery challans.";
-            if (Has(msg, "restaurant","cafe","food","dhaba","canteen")) return "A **Restaurant POS + online ordering system** handles table billing, kitchen order display, home delivery management, and daily GST reports — all from one tablet or computer.";
-            if (Has(msg, "hospital","clinic","doctor","nursing","medical")) return "A **Patient Management System** digitises appointments, EMR, pharmacy, lab reports, and billing in one platform — reducing paperwork by over 80%.";
-            if (Has(msg, "school","college","coaching","training","institute")) return "A **School/Institute Management System** handles admissions, attendance, fee collection, exams, and parent communication — making administration completely paperless.";
-            if (Has(msg, "lodge","hotel","resort","pg","hostel")) return "A **Property Management System** handles bookings, check-in/check-out, billing, and housekeeping from a single dashboard — accessible from any device.";
-            if (Has(msg, "retail","shop","grocery","supermarket","billing","pos")) return "A **POS + Inventory System** with barcode scanning lets you bill in seconds, track stock, alert for low items, and generate daily sales reports automatically.";
-            if (Has(msg, "transport","logistics","fleet","delivery","trucking")) return "**GPS fleet tracking + delivery management** lets you monitor vehicles live, assign routes efficiently, and send auto-updates to customers about their deliveries.";
-            if (Has(msg, "farm","agriculture","crop","dairy","poultry")) return "**Farm management software** tracks crop cycles, input costs, yield per field, and connects to supply chain partners for better market access.";
-            if (Has(msg, "ecommerce","online store","sell online")) return "A **custom e-commerce platform** with integrated inventory, payment gateway, order management, and digital marketing can take your business from local to national reach.";
-
+            if (Has(msg, "flour", "milling", "grain", "rice", "dal", "pulse", "oil mill"))
+                return "For milling, we build **production tracking** monitoring input vs output yield, batch efficiency, packaging, and dispatch — full digital control from one screen.";
+            if (Has(msg, "steel", "iron", "metal", "fabricat"))
+                return "For fabrication, we build **job order and material tracking** — every order logged, material consumed per job tracked, delivery challans auto-generated.";
+            if (Has(msg, "restaurant", "cafe", "food", "dhaba", "canteen"))
+                return "A **Restaurant POS + online ordering system** handles table billing, kitchen display, delivery management, and daily GST reports — all from one tablet.";
+            if (Has(msg, "hospital", "clinic", "doctor", "nursing", "medical"))
+                return "A **Patient Management System** digitises appointments, EMR, pharmacy, lab reports, and billing — reducing paperwork by 80%+.";
+            if (Has(msg, "school", "college", "coaching", "training", "institute"))
+                return "A **School Management System** handles admissions, attendance, fee collection, exams, and parent communication — completely paperless.";
+            if (Has(msg, "lodge", "hotel", "resort", "pg", "hostel"))
+                return "A **Property Management System** handles bookings, check-in/out, billing, and housekeeping from a single dashboard.";
+            if (Has(msg, "retail", "shop", "grocery", "supermarket", "pos"))
+                return "A **POS + Inventory System** with barcode scanning lets you bill in seconds, track stock, and generate daily reports automatically.";
+            if (Has(msg, "transport", "logistics", "fleet", "delivery", "trucking"))
+                return "**GPS fleet tracking + delivery management** — monitor vehicles live, assign routes efficiently, auto-update customers.";
+            if (Has(msg, "ecommerce", "online store", "sell online"))
+                return "A **custom e-commerce platform** with inventory, payment gateway, order management, and digital marketing takes you from local to national reach.";
             return null;
         }
 
-        // ────────────────────────────────────────────────────────────────────
+        // ─────────────────────────────────────────────────────────────────────
         //  STATIC RESPONSES
-        // ────────────────────────────────────────────────────────────────────
+        // ─────────────────────────────────────────────────────────────────────
 
         private string AboutCompany() =>
             "🏢 **CodeMind Software Solutions**\n\n" +
-            "We craft **custom software precisely tailored** to each client's needs — transforming business ideas into powerful digital experiences.\n\n" +
-            "**What we build:**\n" +
-            "• 📱 Android & Mobile Apps\n" +
-            "• 🌐 Websites & Web Portals\n" +
-            "• 🖥️ Desktop & ERP Software\n" +
-            "• 📡 IoT & Automation Solutions\n" +
-            "• 📣 Digital Marketing\n\n" +
-            "**Industries we serve:** Education, Healthcare, Manufacturing, Retail, Hospitality, Logistics, Agriculture, Finance, Real Estate, and many more.\n\n" +
-            "**Our promise:** No off-the-shelf software that almost fits. Every system is built ground-up for your specific workflow.\n\n" +
-            "Tell me about your business and I'll suggest exactly how we can help!";
+            "We craft **custom software precisely tailored** to each client's needs.\n\n" +
+            "**What we build:** Android apps, websites, desktop ERP, IoT systems, digital marketing.\n\n" +
+            "**Our promise:** No off-the-shelf software that 'almost' fits. Every system is built ground-up for your specific workflow.\n\n" +
+            "Tell me about your business and I'll suggest how we can help — with a real cost estimate!";
 
         private string ContactInfo() =>
             "📞 **Get in Touch with CodeMind**\n\n" +
-            "We offer a **completely free consultation** — no commitment. Our team will understand your requirements and propose the best solution with clear pricing.\n\n" +
-            "👉 **Scroll down** to the Contact section on this page and fill in the form — we'll reach out within 24 hours.\n\n" +
+            "We offer a **completely free consultation** — no commitment required.\n\n" +
+            "👉 **Scroll down** to the Contact section on this page and fill the form. We'll reach out within 24 hours.\n\n" +
             "**What happens next:**\n" +
-            "1. Our team calls/WhatsApps you to understand your requirements\n" +
-            "2. We share a detailed proposal with features and pricing\n" +
-            "3. You approve and we begin development with regular updates\n\n" +
-            "Not ready to contact yet? Tell me your requirements and I can give you a **rough cost estimate** right here!";
+            "1. Our team calls/WhatsApps you to understand your exact requirements\n" +
+            "2. We share a detailed proposal with itemised features and pricing\n" +
+            "3. You approve, we begin with weekly progress updates\n\n" +
+            "Not ready yet? Tell me your requirements and I can give you a **rough estimate right here**!";
 
         private string Testimonials() =>
             $"⭐ **What Our Clients Say**\n\n{string.Join("\n\n", _testimonials)}\n\n" +
-            "We have successfully delivered solutions across **nursing homes, lodges, steel fabrication units, schools, retail shops**, and many more industries. Your business could be next!";
+            "We've delivered solutions for nursing homes, lodges, steel fabrication, schools, retail shops, and more. Your business could be next!";
 
         private string AllServices() =>
             "🛠️ **Our Services**\n\n" +
-            "1. 📱 **Android / Mobile App Development**\n" +
-            "   Customer apps, staff apps, delivery apps, and more\n\n" +
-            "2. 🌐 **Web Development & Portals**\n" +
-            "   Business websites, booking portals, e-commerce, dashboards\n\n" +
-            "3. 🖥️ **Desktop & ERP Software**\n" +
-            "   Billing, inventory, ERP, management systems for Windows/Mac\n\n" +
-            "4. 📡 **IoT & Automation Solutions**\n" +
-            "   Smart sensors, remote monitoring, machine tracking\n\n" +
-            "5. 📣 **Digital Marketing**\n" +
-            "   SEO, social media, Google Ads, online brand building\n\n" +
-            "Tell me about your business and I'll recommend which combination fits you best!";
+            "1. 📱 **Android / Mobile App** — Customer apps, staff apps, delivery management\n" +
+            "2. 🌐 **Web Development** — Websites, booking portals, e-commerce, dashboards\n" +
+            "3. 🖥️ **Desktop & ERP** — Billing, inventory, full ERP for Windows/Mac\n" +
+            "4. 📡 **IoT & Automation** — Sensor monitoring, GPS tracking, machine automation\n" +
+            "5. 📣 **Digital Marketing** — SEO, social media, Google Ads, brand building\n\n" +
+            "Tell me about your business and I'll recommend the best fit — with pricing!";
 
         private string AllIndustries() =>
             "🏭 **Industries We Serve**\n\n" +
-            "• 🎓 Education (schools, colleges, coaching, e-learning)\n" +
-            "• 🏥 Healthcare (hospitals, clinics, pharmacies, nursing homes)\n" +
-            "• 🏨 Hotel & Hospitality (hotels, resorts, banquets)\n" +
-            "• 🏠 Lodging & PG (lodges, hostels, guest houses, PGs)\n" +
-            "• 🍽️ Food & Restaurant (restaurants, cafes, bakeries, cloud kitchens)\n" +
-            "• 💻 IT & Technology Services\n" +
-            "• 🛒 E-Commerce & Online Retail\n" +
-            "• 🏪 Retail & Shop Management\n" +
-            "• 🏭 Manufacturing & Production (mills, factories, fabrication)\n" +
-            "• 🌾 Agriculture & Farming\n" +
-            "• 🚚 Logistics & Transport\n" +
-            "• 🏗️ Real Estate & Construction\n" +
-            "• 💰 Finance & Accounting\n" +
-            "• 🔧 Service Businesses (salons, repair shops, garages)\n" +
-            "• ❤️ NGO & Non-Profit\n\n" +
-            "Don't see your industry? Tell me your business — we work with **all kinds of businesses** and can build a solution for any workflow!";
+            "🎓 Education • 🏥 Healthcare • 🏨 Hotel & Hospitality • 🏠 Lodging & PG\n" +
+            "🍽️ Food & Restaurant • 💻 IT Services • 🛒 E-Commerce • 🏪 Retail\n" +
+            "🏭 Manufacturing • 🌾 Agriculture • 🚚 Logistics • 🏗️ Real Estate\n" +
+            "💰 Finance & Accounting • 🔧 Service Businesses • ❤️ NGO\n\n" +
+            "Don't see your industry? Tell me your business — we work with **all types**!";
 
         private string ServiceDetail(string key, SessionContext? ctx = null)
         {
             if (!Services.TryGetValue(key, out var svc)) return AllServices();
             var bullets = string.Join("\n", svc.Bullets.Select(b => $"✓ {b}"));
-            var suffix = ctx?.HasBusinessContext == true
-                ? $"\n\nFor your {ctx.KnownIndustries[0].Emoji} **{ctx.KnownIndustries[0].Label}** business, this would include: {ctx.KnownIndustries[0].Examples[0]}, {ctx.KnownIndustries[0].Examples[1]}, and more."
-                : "\n\nTell me about your business and I'll show you exactly how this fits your needs!";
+            var ind = ctx?.KnownIndustries.FirstOrDefault();
+            var suffix = ind != null
+                ? $"\n\nFor your {ind.Emoji} **{ind.Label}** business, this would include: **{ind.Examples[0]}** and **{ind.Examples[1]}**."
+                : "\n\nTell me about your business and I'll tailor this specifically to your needs — including pricing!";
             return $"{svc.Emoji} **{svc.Title}**\n\n{bullets}{suffix}";
         }
 
         private string HowItWorks() =>
             "⚙️ **How We Work with You**\n\n" +
             "1. 📞 **Free Consultation** — We understand your requirements in detail (no commitment)\n" +
-            "2. 📄 **Proposal & Plan** — We share a clear solution proposal with features, timeline, and cost\n" +
-            "3. 🔨 **Development** — We build the system with regular updates and demos\n" +
+            "2. 📄 **Proposal & Plan** — Clear solution with features, timeline, and cost\n" +
+            "3. 🔨 **Development** — Built with weekly demos and your feedback at every stage\n" +
             "4. ✅ **Testing & QA** — Thorough testing before delivery\n" +
-            "5. 🎓 **Delivery & Training** — We hand over and train your team to use it confidently\n" +
-            "6. 🔧 **Ongoing Support** — We remain available after launch for questions, bugs, and updates\n\n" +
-            "We work **collaboratively** — you're involved at every stage so the final product matches exactly what you need.";
+            "5. 🎓 **Delivery & Training** — Handover and full team training\n" +
+            "6. 🔧 **Ongoing Support** — Available after launch for questions, bugs, and updates";
 
         private string TechnologyInfo() =>
             "💻 **Our Technology Stack**\n\n" +
-            "We select the right tools for each project:\n\n" +
-            "• 📱 **Mobile**: Android (Kotlin/Java), Flutter (cross-platform iOS+Android)\n" +
-            "• 🌐 **Web**: ASP.NET Core, React, Next.js, HTML/CSS/JavaScript\n" +
+            "• 📱 **Mobile**: Android (Kotlin/Java), Flutter (iOS + Android)\n" +
+            "• 🌐 **Web**: ASP.NET Core, React, Next.js, HTML/CSS/JS\n" +
             "• 🖥️ **Desktop**: .NET WinForms, WPF, Electron\n" +
             "• 📡 **IoT**: Arduino, Raspberry Pi, MQTT, REST APIs\n" +
             "• 🗄️ **Databases**: SQL Server, MySQL, PostgreSQL, SQLite, MongoDB\n" +
             "• ☁️ **Cloud**: Azure, AWS, DigitalOcean, VPS hosting\n" +
-            "• 🔌 **Integrations**: Payment gateways, WhatsApp API, SMS, barcode, RFID\n\n" +
-            "We always recommend the stack that **best fits your budget, timeline, and scalability needs** — not just whatever is trendy.";
+            "• 🔌 **Integrations**: Payment gateways, WhatsApp API, SMS, barcode, RFID, Tally\n\n" +
+            "We recommend the stack that best fits your **budget, timeline, and scalability**.";
 
         private string SupportInfo() =>
             "🔧 **Support & Maintenance**\n\n" +
-            "We don't just build and disappear. CodeMind provides:\n\n" +
-            "• **Bug fixes** — Any issues after delivery are resolved promptly\n" +
-            "• **Feature updates** — Add new capabilities as your business grows\n" +
-            "• **Staff training** — We train your team until they're fully comfortable\n" +
-            "• **User documentation** — Clear manuals, video guides, and help files\n" +
-            "• **24/7 support options** — Via call, email, WhatsApp, or on-site visits\n" +
-            "• **Annual Maintenance Contracts (AMC)** — Fixed yearly fee for ongoing support\n\n" +
-            "Our typical warranty period is **6 months** post-delivery, after which AMC plans are available.";
+            "• **Bug fixes** — Issues after delivery resolved promptly\n" +
+            "• **Feature updates** — Add capabilities as your business grows\n" +
+            "• **Staff training** — Until your team is fully comfortable\n" +
+            "• **Documentation** — Clear manuals and video guides\n" +
+            "• **Annual Maintenance Contract (AMC)** — Fixed yearly fee for ongoing support\n\n" +
+            "Standard warranty: **6 months post-delivery**, AMC plans available after that.";
 
         private string HelpMenu(SessionContext ctx)
         {
-            if (ctx.HasBusinessContext)
-            {
-                var ind = ctx.KnownIndustries[0];
-                return $"I'm discussing a {ind.Emoji} **{ind.Label}** solution with you. Here's what you can ask me next:\n\n" +
-                       $"• 📋 **Features** — \"What all features will the system have?\"\n" +
-                       $"• 💰 **Pricing** — \"How much will it cost?\"\n" +
-                       $"• ⏱️ **Timeline** — \"How long will it take to build?\"\n" +
-                       $"• 🔍 **Problem** — Describe any specific challenge you face\n" +
-                       $"• 🔧 **Technology** — \"What technology will you use?\"\n" +
-                       $"• 📞 **Get Started** — \"How do I contact you?\"";
-            }
+            var ind = ctx.KnownIndustries.FirstOrDefault();
+            if (ind != null)
+                return $"I'm discussing a solution for {ind.Emoji} **{ind.Label}**. You can ask:\n\n" +
+                       "• 📋 **\"What features will it have?\"**\n" +
+                       "• 💰 **\"How much will it cost?\"** — itemised estimate\n" +
+                       "• ⏱️ **\"How long will it take?\"**\n" +
+                       "• 🔍 **Describe a specific problem** — I'll explain the solution\n" +
+                       "• 📞 **\"How do I get started?\"**";
+
             return "I'm CodeMind's AI assistant. Here's what I can help with:\n\n" +
-                   "• **Describe your business** → I'll recommend the right solution\n" +
-                   "• **Tell me a problem you face** → I'll explain how we solve it\n" +
-                   "• Ask about **services**, **industries**, **pricing**, or **timelines**\n" +
-                   "• Read **client reviews** and success stories\n\n" +
-                   "💡 *Try: \"I run a flour milling business, what can you build for me?\"*";
+                   "• **Describe your business** → recommendation + pricing\n" +
+                   "• **Tell me a problem** → I'll explain how we solve it\n" +
+                   "• Ask about **services**, **industries**, **pricing**, or **timelines**\n\n" +
+                   "💡 *Try: \"I run a flour milling business and struggle with tracking daily output\"*";
         }
 
-        // ────────────────────────────────────────────────────────────────────
+        // ─────────────────────────────────────────────────────────────────────
         //  HELPERS
-        // ────────────────────────────────────────────────────────────────────
+        // ─────────────────────────────────────────────────────────────────────
 
         private static void Score(Dictionary<Intent, int> scores, Intent intent, string msg, int weight, params string[] keywords)
         {
@@ -1072,7 +1157,9 @@ namespace Website.Services
         private static T Pick<T>(T[] items) => items[_rng.Next(items.Length)];
     }
 
-    // ── Supporting models ─────────────────────────────────────────────────────
+    // ─────────────────────────────────────────────────────────────────────────
+    //  SUPPORTING MODELS
+    // ─────────────────────────────────────────────────────────────────────────
 
     public class ServiceInfo
     {
