@@ -993,15 +993,21 @@ namespace Website.Services
             // ── LAYER 8: DECISION ENGINE (thought + intent → response type) ──
             var responseType = Decide(thought, intent, ctx);
 
-            // ── SEMANTIC MEMORY CHECK — reuse a past high-quality response ───
-            var similar = FindBestMatch(msg);
-            if (similar != null && similar.Score > 50)
-                return similar.BotResponse;
+            // ── SEMANTIC MEMORY CHECK — only reuse when there is no conversation yet ─
+            if (ctx.TurnCount == 0)
+            {
+                var similar = FindBestMatch(msg);
+                if (similar != null && similar.Score > 75)
+                    return similar.BotResponse;
+            }
 
-            // ── MEMORY-AWARE REASONING — let learned patterns influence type ─
-            var learnedType = ReasonResponse(msg, ctx);
-            if (LearningEngine.GetScore(learnedType) > 40)
-                responseType = learnedType;
+            // ── MEMORY-AWARE REASONING — only nudge on fully unknown responses ─
+            if (responseType == "unknown")
+            {
+                var learnedType = ReasonResponse(msg, ctx);
+                if (LearningEngine.GetScore(learnedType) > 40)
+                    responseType = learnedType;
+            }
 
             // ── RAW RESPONSE FROM EXISTING HANDLERS ─────────────────────────
             var raw2 = responseType switch
@@ -1348,6 +1354,18 @@ namespace Website.Services
 
         private string HandleFeatureInquiry(string msg, SessionContext ctx)
         {
+            // If user has locked onto website intent, list website features — not app features
+            if (ctx.IntentState.IsLocked && ctx.IntentState.PrimaryIntent == "website")
+                return HandleWebsiteFeatureInquiry(ctx);
+
+            // Check if recent conversation shows they want a website
+            bool wantsWebsite = Has(ctx.CombinedUserText,
+                "website", "web site", "i want a website", "i need a website", "just website", "only website");
+            bool wantsApp = Has(ctx.CombinedUserText,
+                "android app", "mobile app", "ios app", "play store", "flutter app");
+            if (wantsWebsite && !wantsApp)
+                return HandleWebsiteFeatureInquiry(ctx);
+
             if (!ctx.HasBusinessContext) return AllServices();
 
             var ind = ctx.KnownIndustries[0];
@@ -1375,6 +1393,48 @@ namespace Website.Services
             }
 
             return sb.ToString().Trim();
+        }
+
+        private string HandleWebsiteFeatureInquiry(SessionContext ctx)
+        {
+            var ind = ctx.KnownIndustries.FirstOrDefault();
+            string bizLabel = ind != null ? $"your {ind.Emoji} **{ind.Label}** business" : "your business";
+            string indLabel  = ind?.Label.ToLower() ?? "";
+
+            string extras = indLabel switch
+            {
+                var l when l.Contains("dairy") || l.Contains("farm") || l.Contains("agricult") || l.Contains("poultry") || l.Contains("milk")
+                    => "• Products page — milk, ghee, butter, eggs with photos and prices\n• Enquiry form — so buyers can contact you directly\n• Delivery area map — show where you supply",
+                var l when l.Contains("restaurant") || l.Contains("cafe") || l.Contains("food") || l.Contains("hotel") && l.Contains("food")
+                    => "• Digital menu — items with photos and prices\n• Online order form or link to Zomato/Swiggy\n• Table reservation form",
+                var l when l.Contains("clinic") || l.Contains("hospital") || l.Contains("medical") || l.Contains("health") || l.Contains("doctor")
+                    => "• Doctor profile and specialisations\n• Online appointment booking form\n• Patient FAQ section\n• Timings and charges page",
+                var l when l.Contains("school") || l.Contains("coaching") || l.Contains("college") || l.Contains("educati")
+                    => "• Courses and classes page\n• Online admission or enquiry form\n• Gallery of students and events\n• Fee structure page",
+                var l when l.Contains("hotel") || l.Contains("lodge") || l.Contains("resort") || l.Contains("pg")
+                    => "• Room photos and pricing\n• Online booking enquiry form\n• Reviews section\n• Nearby attractions page",
+                var l when l.Contains("retail") || l.Contains("shop") || l.Contains("store") || l.Contains("kirana")
+                    => "• Product catalogue with photos and prices\n• WhatsApp order button\n• Store location and timings\n• Special offers section",
+                var l when l.Contains("transport") || l.Contains("logistics") || l.Contains("courier") || l.Contains("taxi")
+                    => "• Services and routes page\n• Booking or enquiry form\n• Fleet photos\n• Contact and tracking info",
+                var l when l.Contains("manufactur") || l.Contains("factory") || l.Contains("fabricat")
+                    => "• Products and capabilities page\n• Client enquiry form\n• Certifications and quality section\n• Photo gallery of your facility",
+                _
+                    => "• Products or Services page — what you offer with photos\n• Enquiry or Contact form — customers can reach you\n• WhatsApp chat button — instant connect"
+            };
+
+            return $"Sure! Here's what a website for {bizLabel} would include:\n\n" +
+                   "**Pages every business website gets:**\n" +
+                   "• Home page — your brand, tagline, and what you do\n" +
+                   "• About Us — your story and how you work\n" +
+                   "• Services / Products page — what you offer\n" +
+                   "• Contact page — phone number, address, Google Maps\n" +
+                   "• WhatsApp chat button — customers can reach you in one tap\n" +
+                   "• Mobile-friendly design — works on all phones perfectly\n\n" +
+                   $"**Extra features suited for {ind?.Label ?? "your"} businesses:**\n" +
+                   extras + "\n\n" +
+                   "All of this comes to around **₹12K–₹30K** depending on design style.\n\n" +
+                   "Do you want a clean simple design or something more modern and premium?";
         }
 
         // ── Contextual intelligent price handler ─────────────────────────────
@@ -2262,10 +2322,16 @@ namespace Website.Services
 
         private static void UpdateIntentLock(string msg, SessionContext ctx)
         {
+            // Lock immediately on a clear "I want a website" type statement
+            bool strongWebsiteSignal = Has(msg,
+                "i want a website", "i need a website", "want a website", "need a website",
+                "website for now", "website only", "just website", "only website",
+                "website not application", "website not app", "a website only");
+
             if (Has(msg, "website", "site", "web site"))
             {
                 ctx.IntentState.RepetitionCount++;
-                if (ctx.IntentState.RepetitionCount >= 2)
+                if (strongWebsiteSignal || ctx.IntentState.RepetitionCount >= 2)
                 {
                     ctx.IntentState.PrimaryIntent = "website";
                     ctx.IntentState.IsLocked = true;
@@ -2327,7 +2393,11 @@ namespace Website.Services
 
             // ── Force simple website ─────────────────────────────────────────
             if (Has(msg, "only website", "just website", "only a website", "just a website",
-                       "simple website", "basic website", "just need website", "only need website"))
+                       "simple website", "basic website", "just need website", "only need website",
+                       "i want a website", "i need a website", "want a website", "need a website",
+                       "website for now", "website only", "website not application", "website not app",
+                       "dont want application", "don't want application", "not application",
+                       "only web", "just web", "a website only", "website for my"))
             {
                 ov.ForceSimpleWebsite = true;
                 ov.RejectComplexSystem = true;
