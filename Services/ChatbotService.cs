@@ -50,10 +50,13 @@ namespace Website.Services
 
         public bool HasBusinessContext => KnownIndustries.Count > 0 || MentionedModules.Count > 0;
 
-        // ── New context memory fields ────────────────────────────────────────
-        public string ConversationStage { get; set; } = "exploring";
+        // ── Intelligence memory fields ───────────────────────────────────────
+        public string ConversationStage { get; set; } = "discovery";
         public string UserIntentSummary { get; set; } = "";
-        public string LastDecision { get; set; } = "";
+        public string LastDecision      { get; set; } = "";
+        public string LastSuggestion    { get; set; } = "";
+        public bool PriceDiscussed      { get; set; }
+        public bool ScopeReduced        { get; set; }
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -62,11 +65,17 @@ namespace Website.Services
 
     public class AIThought
     {
-        public string UserGoal { get; set; } = "";
-        public string ConversationStage { get; set; } = "exploring";
-        public string UserEmotion { get; set; } = "curious";
-        public string MissingInfo { get; set; } = "";
-        public string BestNextAction { get; set; } = "";
+        public string UserGoal          { get; set; } = "";
+        // discovery | clarification | solution | pricing | negotiation | closing
+        public string ConversationStage { get; set; } = "discovery";
+        // curious | confused | serious | hesitant | price_sensitive | ready
+        public string UserEmotion       { get; set; } = "curious";
+        public bool HasBudgetConcern    { get; set; }
+        public bool WantsMinimalSolution{ get; set; }
+        public bool IsExploring         { get; set; }
+        public bool IsReadyToBuy        { get; set; }
+        public string MissingInfo       { get; set; } = "";
+        public string BestNextAction    { get; set; } = "";
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -519,30 +528,35 @@ namespace Website.Services
             // ── RAW RESPONSE FROM EXISTING HANDLERS ─────────────────────────
             var raw2 = responseType switch
             {
-                "farewell" => Pick(new[]
+                "farewell"    => Pick(new[]
                 {
                     "Alright, thanks for the chat! Come back anytime — happy to help whenever you're ready.",
                     "Great talking with you! If questions come up later, I'm always here. Take care!",
                     "Thanks for stopping by! Reach out whenever you want to explore this further. 👋"
                 }),
-                "greeting"     => HandleGreeting(ctx),
-                "thankyou"     => HandleThankYou(ctx),
-                "about"        => AboutCompany(),
-                "service"      => HandleServiceInquiry(msg, ctx),
-                "industry"     => AllIndustries(),
-                "testimonial"  => Testimonials(),
-                "price"        => HandlePrice(msg, ctx),
-                "timeline"     => HandleTimeline(ctx),
-                "process"      => HowItWorks(),
-                "tech"         => TechnologyInfo(),
-                "support"      => SupportInfo(),
-                "contact"      => ContactInfo(),
-                "intro"        => HandleBusinessIntro(msg, ctx),
-                "problem"      => HandleProblem(msg, ctx),
-                "feature"      => HandleFeatureInquiry(msg, ctx),
-                "followup"     => HandleFollowUp(msg, ctx),
-                "help"         => HelpMenu(ctx),
-                _              => HandleUnknown(msg, ctx)
+                "greeting"    => HandleGreeting(ctx),
+                "thankyou"    => HandleThankYou(ctx),
+                "about"       => AboutCompany(),
+                "service"     => HandleServiceInquiry(msg, ctx),
+                "industry"    => AllIndustries(),
+                "testimonial" => Testimonials(),
+                "price"       => HandlePrice(msg, ctx),
+                "timeline"    => HandleTimeline(ctx),
+                "process"     => HowItWorks(),
+                "tech"        => TechnologyInfo(),
+                "support"     => SupportInfo(),
+                "contact"     => ContactInfo(),
+                "intro"       => HandleBusinessIntro(msg, ctx),
+                "problem"     => HandleProblem(msg, ctx),
+                "feature"     => HandleFeatureInquiry(msg, ctx),
+                "followup"    => HandleFollowUp(msg, ctx),
+                "help"        => HelpMenu(ctx),
+                // ── New intelligent handlers ──────────────────────────────────
+                "negotiation" => HandleNegotiation(msg, ctx),
+                "minimal"     => HandleMinimalSolution(msg, ctx),
+                "closing"     => HandleClosing(ctx),
+                "reassure"    => HandleReassure(ctx),
+                _             => HandleUnknown(msg, ctx)
             };
 
             ctx.LastDecision = responseType;
@@ -636,9 +650,20 @@ namespace Website.Services
                       h.Content.Contains("investment", StringComparison.OrdinalIgnoreCase) ||
                       h.Content.Contains("looking at", StringComparison.OrdinalIgnoreCase)));
 
+            ctx.PriceDiscussed = ctx.PriceAlreadyGiven;
+
+            // Detect if user has expressed scope reduction intent anywhere in history
+            ctx.ScopeReduced = Has(ctx.CombinedUserText,
+                "only billing", "just billing", "simple", "basic", "cheap", "low cost", "minimum",
+                "start small", "phase", "phased", "affordable", "budget", "not too much", "small budget");
+
             var botText = string.Join(" ", hist.Where(h => h.Role == "bot").Select(h => h.Content.ToLower()));
             foreach (var k in Services.Keys)
                 if (botText.Contains(k)) ctx.SuggestedServices.Add(k);
+
+            // Track last suggestion from bot
+            var lastBotFull = hist.LastOrDefault(h => h.Role == "bot");
+            ctx.LastSuggestion = lastBotFull?.Content ?? "";
 
             return ctx;
         }
@@ -1221,35 +1246,57 @@ namespace Website.Services
 
         private string SmartClarification(string msg, SessionContext ctx, bool oneLiner = false)
         {
-            // If we know the industry but not the platform
+            // If we know the industry — ask one targeted, specific question
             if (ctx.KnownIndustries.Count > 0 && ctx.MentionedModules.Count == 0)
             {
                 var ind = ctx.KnownIndustries[0];
                 if (oneLiner)
-                    return $"What's the **main thing** you want your {ind.Label} system to handle? That'll let me give you a specific price.";
-                return $"Got it — you're in {ind.Emoji} **{ind.Label}**! To give you a real price, let me ask:\n\n" +
-                       $"**What's the single most important thing you want the system to do?**\n\n" +
-                       string.Join("\n", ind.Examples.Take(5).Select((e, i) => $"• {e}")) +
-                       "\n\nJust pick the ones that apply and I'll calculate the cost!";
+                    return $"Quick question — what's the **one thing** you most need your {ind.Label} system to handle first?";
+
+                // Industry-specific targeted questions
+                string targeted = ind.Label switch
+                {
+                    "Retail & Shop" or "E-Commerce"
+                        => "Do you need **barcode scanning** at billing? And is this a single shop or multiple branches?",
+                    "Food & Restaurant"
+                        => "Are you doing **dine-in, delivery, or both**? And do you need a kitchen display screen?",
+                    "Healthcare"
+                        => "Is this for a **clinic** (appointments + billing) or a full hospital with lab and pharmacy?",
+                    "Manufacturing & Production"
+                        => "How many **production lines** do you run? And do you need raw material tracking or just finished goods?",
+                    "Education"
+                        => "Is this a **school, coaching centre, or college**? Do you need online fee collection?",
+                    "Hotel & Hospitality"
+                        => "How many **rooms** do you manage? And do you need an online booking portal?",
+                    "Logistics & Transport"
+                        => "How many **vehicles** in your fleet? And do you need real-time GPS tracking or just trip billing?",
+                    "Finance & Accounting"
+                        => "Is this for **loan management, GST filing, or full accounting** for clients?",
+                    _ => $"What's the **single most important** thing you need your {ind.Label} system to do first?"
+                };
+
+                return $"Got it — {ind.Emoji} **{ind.Label}**. One quick question:\n\n{targeted}";
             }
 
-            // If we know some modules but not the platform preference
+            // If we know modules but not the industry
             if (ctx.MentionedModules.Count > 0 && ctx.KnownIndustries.Count == 0)
             {
                 if (oneLiner)
-                    return "What type of business is this for? That helps me tailor the estimate accurately.";
-                return $"That gives me a good idea of the features you need! One quick question:\n\n" +
-                       "**What type of business do you run?** (e.g. retail, restaurant, manufacturing, school, clinic, etc.)\n\n" +
-                       "This helps me recommend the right platform and get you a more accurate price.";
+                    return "What type of business is this for? That helps me give you an accurate number.";
+                return "Good — I know what features you need.\n\n**One thing:** what type of business do you run?\n\n" +
+                       "Retail, restaurant, clinic, factory, logistics — even just one word helps me tailor this properly.";
             }
 
-            // Completely cold — ask the most open-ended useful question
+            // Cold start — ask one simple, open question
             if (oneLiner)
-                return "What kind of business do you run? I can give you a specific estimate once I know.";
+                return "What kind of business do you run? Tell me in a few words.";
 
-            return "Happy to help with that! To give you a meaningful recommendation (with a real price):\n\n" +
-                   "**What type of business do you run?** Describe it in a few words — retail shop, restaurant, clinic, factory, school, logistics, whatever it is.\n\n" +
-                   "💡 *The more you tell me, the more precise the estimate I can give you.*";
+            return Pick(new[]
+            {
+                "To give you a real recommendation (not a generic one), I need to know:\n\n**What kind of business do you run?** A sentence is enough.",
+                "Quick one — **what does your business do?** Once I know, I can tell you exactly what to build and what it'll cost.",
+                "Tell me about your business — what you do, roughly how many people use it — and I'll put together something specific for you."
+            });
         }
 
         // ─────────────────────────────────────────────────────────────────────
@@ -1492,150 +1539,347 @@ namespace Website.Services
         }
 
         // ─────────────────────────────────────────────────────────────────────
-        //  THINKING LAYER
+        //  THINKING LAYER  (AI Brain — full conversation analysis)
         // ─────────────────────────────────────────────────────────────────────
 
         private static AIThought Think(string msg, SessionContext ctx)
         {
             var t = new AIThought();
+            string full = ctx.CombinedUserText; // full conversation history
 
-            // ── What is the user actually trying to achieve? ─────────────────
-            if (ctx.BotJustGaveEstimate && Has(msg, "yes", "ok", "sure", "great", "proceed", "start", "go ahead", "interested"))
-                t.UserGoal = "ready to move forward after seeing estimate";
-            else if (Has(msg, "how much", "cost", "price", "budget", "quote", "₹", "estimate"))
-                t.UserGoal = "understand investment required";
-            else if (Has(msg, "problem", "issue", "struggle", "manual", "slow", "track", "lose", "delay"))
-                t.UserGoal = "solve a specific operational problem";
-            else if (Has(msg, "feature", "include", "modules", "does it have", "what all"))
-                t.UserGoal = "understand what the product includes";
-            else if (Has(msg, "how long", "timeline", "when", "duration", "weeks"))
-                t.UserGoal = "understand delivery timeline";
-            else if (ctx.HasBusinessContext)
-                t.UserGoal = "explore solutions for their business";
+            // ─────────────────────────────────────────────────────────────────
+            // 1. EMOTION ENGINE — detect tone from current message + history
+            // ─────────────────────────────────────────────────────────────────
+
+            bool budgetConcern = Has(msg, "too much", "too costly", "too expensive", "very expensive",
+                "can't afford", "cannot afford", "out of budget", "high price", "high cost",
+                "costly", "budget is low", "low budget", "tight budget", "cheaper", "reduce cost",
+                "less cost", "cost too much", "price too high");
+
+            bool minimalWant = Has(msg, "only billing", "just billing", "only basic", "just basic",
+                "simple system", "simple software", "keep it simple", "minimal", "minimum",
+                "start small", "phase it", "phased approach", "just inventory", "only inventory",
+                "small budget", "low budget", "cheap option", "affordable option", "basic version");
+
+            bool readySignal = Has(msg, "let's start", "let's go", "proceed", "go ahead", "yes start",
+                "want to proceed", "interested", "i'm in", "we'll go with", "book a call",
+                "contact you", "reach out", "sign up", "get started", "how do i start");
+
+            bool hesitant = Has(msg, "not sure", "maybe", "let me think", "i'll think", "need time",
+                "will check", "later", "not now", "not yet", "thinking about it", "undecided");
+
+            t.HasBudgetConcern     = budgetConcern || ctx.ScopeReduced;
+            t.WantsMinimalSolution = minimalWant;
+            t.IsReadyToBuy         = readySignal || (ctx.BotJustGaveEstimate &&
+                                      Has(msg, "ok", "okay", "yes", "sure", "sounds good", "great"));
+            t.IsExploring          = ctx.TurnCount <= 2 && !ctx.HasBusinessContext;
+
+            if (budgetConcern)
+                t.UserEmotion = "price_sensitive";
+            else if (hesitant)
+                t.UserEmotion = "hesitant";
+            else if (t.IsReadyToBuy)
+                t.UserEmotion = "ready";
+            else if (Has(msg, "how much", "price", "cost", "₹", "budget", "quote", "estimate"))
+                t.UserEmotion = "serious";
+            else if (Has(msg, "confused", "don't understand", "not sure", "what should", "help me",
+                         "where to start", "i don't know"))
+                t.UserEmotion = "confused";
             else
-                t.UserGoal = "general exploration / getting oriented";
+                t.UserEmotion = t.IsExploring ? "curious" : "curious";
 
-            // ── What stage is the conversation in? ──────────────────────────
-            bool priceAsked = Has(msg, "how much", "cost", "price", "₹", "budget", "estimate", "quote");
-            bool readySignal = Has(msg, "yes", "ok", "sure", "let's go", "go ahead", "start", "interested", "proceed", "contact", "call");
+            // ─────────────────────────────────────────────────────────────────
+            // 2. CONVERSATION STAGE ENGINE
+            // ─────────────────────────────────────────────────────────────────
 
-            if (ctx.PriceAlreadyGiven && readySignal)
-                t.ConversationStage = "decision";
-            else if (ctx.BotJustGaveEstimate)
-                t.ConversationStage = "decision";
+            bool priceAsked = Has(msg, "how much", "cost", "price", "₹", "budget", "estimate", "quote",
+                                  "charges", "rate", "fee", "investment");
+
+            if (t.IsReadyToBuy && (ctx.PriceAlreadyGiven || ctx.BotJustGaveEstimate))
+                t.ConversationStage = "closing";
+            else if (budgetConcern && ctx.PriceDiscussed)
+                t.ConversationStage = "negotiation";
             else if (priceAsked || ctx.PriceAlreadyGiven)
                 t.ConversationStage = "pricing";
-            else if (Has(msg, "problem", "issue", "struggle", "manual", "slow", "losing", "delay", "error", "tedious"))
-                t.ConversationStage = "problem";
+            else if (ctx.HasBusinessContext && ctx.TurnCount > 2)
+                t.ConversationStage = "solution";
+            else if (ctx.HasBusinessContext)
+                t.ConversationStage = "clarification";
             else
-                t.ConversationStage = "exploring";
+                t.ConversationStage = "discovery";
 
-            // ── What emotion is the user showing? ───────────────────────────
-            if (Has(msg, "confused", "not sure", "don't know", "what should", "help me", "where do i", "where to start", "i don't understand"))
-                t.UserEmotion = "confused";
-            else if (Has(msg, "interested", "want to", "let's", "yes", "go ahead", "sounds good", "definitely", "ready", "sign up", "start now"))
-                t.UserEmotion = "ready-to-buy";
-            else if (Has(msg, "how much", "price", "cost", "budget", "₹") || ctx.ConversationStage == "pricing")
-                t.UserEmotion = "serious";
+            // ─────────────────────────────────────────────────────────────────
+            // 3. INFER USER GOAL (hidden intent, not just keywords)
+            // ─────────────────────────────────────────────────────────────────
+
+            if (t.IsReadyToBuy)
+                t.UserGoal = "convert — wants to move forward";
+            else if (budgetConcern)
+                t.UserGoal = "find an affordable version of the solution";
+            else if (minimalWant)
+                t.UserGoal = "start with the smallest useful system, grow later";
+            else if (priceAsked)
+                t.UserGoal = "understand total investment before committing";
+            else if (Has(msg, "problem", "struggle", "issue", "manual", "slow", "losing", "delay", "error"))
+                t.UserGoal = "solve a specific operational pain point";
+            else if (Has(msg, "feature", "include", "module", "what all", "does it have"))
+                t.UserGoal = "understand scope before asking cost";
+            else if (Has(msg, "how long", "timeline", "duration", "when"))
+                t.UserGoal = "validate timeline fits their schedule";
+            else if (ctx.HasBusinessContext)
+                t.UserGoal = "explore what is possible for their business";
             else
-                t.UserEmotion = "curious";
+                t.UserGoal = "initial orientation — figuring out if we're the right fit";
 
-            // ── What information is missing? ─────────────────────────────────
+            // ─────────────────────────────────────────────────────────────────
+            // 4. MISSING INFORMATION
+            // ─────────────────────────────────────────────────────────────────
+
             if (ctx.KnownIndustries.Count == 0 && ctx.MentionedModules.Count == 0)
-                t.MissingInfo = "business type and requirements";
+                t.MissingInfo = "business type";
             else if (ctx.KnownIndustries.Count > 0 && ctx.MentionedModules.Count == 0)
-                t.MissingInfo = "specific features or modules";
+                t.MissingInfo = "specific feature needs";
             else if (ctx.MentionedModules.Count > 0 && ctx.KnownIndustries.Count == 0)
-                t.MissingInfo = "business industry/type";
+                t.MissingInfo = "industry type";
             else
                 t.MissingInfo = "none";
 
-            // ── What is the best next action? ────────────────────────────────
+            // ─────────────────────────────────────────────────────────────────
+            // 5. BEST NEXT ACTION (decision output)
+            // ─────────────────────────────────────────────────────────────────
+
             t.BestNextAction = t.ConversationStage switch
             {
-                "decision" => "guide toward consultation/contact",
-                "pricing"  => "give estimate",
-                "problem"  => t.MissingInfo == "none" ? "give estimate" : "ask clarifying question then give insight",
-                _          => t.MissingInfo == "none" ? "give insight" : "ask one focused question"
+                "closing"     => "guide to contact / close conversation",
+                "negotiation" => "acknowledge concern, simplify scope, offer phased plan",
+                "pricing"     => t.MissingInfo == "none" ? "give estimate" : "ask one question then estimate",
+                "solution"    => "give concrete insight, offer estimate",
+                "clarification" => "ask one targeted smart question",
+                _             => "ask what business they run"
             };
 
             return t;
         }
 
         // ─────────────────────────────────────────────────────────────────────
-        //  DECISION ENGINE
+        //  DECISION ENGINE  (thought + context → response strategy)
         // ─────────────────────────────────────────────────────────────────────
 
         private static string Decide(AIThought thought, Intent intent, SessionContext ctx)
         {
-            // Stage-based overrides first — context + thought beat raw keyword intent
-            if (thought.ConversationStage == "decision")
-                return intent == Intent.ContactInquiry ? "contact" : "followup";
+            // ── Hard overrides driven by emotional state ─────────────────────
+            if (thought.ConversationStage == "closing" || thought.IsReadyToBuy)
+                return "closing";
 
-            if (thought.UserEmotion == "ready-to-buy" && ctx.HasBusinessContext)
-                return ctx.PriceAlreadyGiven ? "contact" : "price";
+            if (thought.ConversationStage == "negotiation" || thought.HasBudgetConcern)
+                return "negotiation";
 
+            if (thought.WantsMinimalSolution)
+                return "minimal";
+
+            if (thought.UserEmotion == "hesitant")
+                return "reassure";
+
+            // ── Stage-based routing (beats raw keyword intent) ───────────────
             if (thought.ConversationStage == "pricing")
                 return "price";
 
-            if (thought.ConversationStage == "problem")
-                return "problem";
+            if (thought.ConversationStage == "solution" || thought.ConversationStage == "clarification")
+            {
+                // If user is asking about features explicitly → feature handler
+                if (intent == Intent.FeatureInquiry) return "feature";
+                if (intent == Intent.PriceInquiry)   return "price";
+                if (intent == Intent.ProblemReport)  return "problem";
+                // Otherwise stay in solution/followup mode
+                return ctx.HasBusinessContext ? "followup" : "intro";
+            }
 
-            // Fall back to intent mapping
+            // ── Intent map (keyword-assisted fallback) ───────────────────────
             return intent switch
             {
-                Intent.Greeting        => "greeting",
-                Intent.Farewell        => "farewell",
-                Intent.ThankYou        => "thankyou",
-                Intent.AboutCompany    => "about",
-                Intent.ServiceInquiry  => "service",
-                Intent.IndustryInquiry => "industry",
+                Intent.Greeting           => "greeting",
+                Intent.Farewell           => "farewell",
+                Intent.ThankYou           => "thankyou",
+                Intent.AboutCompany       => "about",
+                Intent.ServiceInquiry     => "service",
+                Intent.IndustryInquiry    => "industry",
                 Intent.TestimonialInquiry => "testimonial",
-                Intent.PriceInquiry    => "price",
-                Intent.TimelineInquiry => "timeline",
-                Intent.ProcessInquiry  => "process",
-                Intent.TechInquiry     => "tech",
-                Intent.SupportInquiry  => "support",
-                Intent.ContactInquiry  => "contact",
-                Intent.BusinessIntro   => "intro",
-                Intent.ProblemReport   => "problem",
-                Intent.FeatureInquiry  => "feature",
-                Intent.FollowUp        => "followup",
-                Intent.Help            => "help",
-                _                      => "unknown"
+                Intent.PriceInquiry       => "price",
+                Intent.TimelineInquiry    => "timeline",
+                Intent.ProcessInquiry     => "process",
+                Intent.TechInquiry        => "tech",
+                Intent.SupportInquiry     => "support",
+                Intent.ContactInquiry     => "contact",
+                Intent.BusinessIntro      => "intro",
+                Intent.ProblemReport      => "problem",
+                Intent.FeatureInquiry     => "feature",
+                Intent.FollowUp           => "followup",
+                Intent.Help               => "help",
+                _                         => "unknown"
             };
         }
 
         // ─────────────────────────────────────────────────────────────────────
-        //  HUMAN RESPONSE GENERATOR
+        //  NEW INTELLIGENT HANDLERS
+        // ─────────────────────────────────────────────────────────────────────
+
+        private string HandleNegotiation(string msg, SessionContext ctx)
+        {
+            var ind = ctx.KnownIndustries.FirstOrDefault();
+            string bizLabel = ind != null ? $"your {ind.Label} system" : "this system";
+
+            // Build a minimal viable scope from what they've mentioned
+            var coreModules = ctx.MentionedModules.Take(2).ToList();
+            var platforms   = ModuleDetector.DetectPlatformKeys(ctx.CombinedUserText, ctx.KnownIndustries, coreModules);
+            var lineItems   = platforms.Concat(coreModules).Distinct().ToList();
+            var (_, minK, maxK, weeks) = PricingEngine.BuildEstimate(lineItems, ctx);
+
+            var sb = new StringBuilder();
+            sb.AppendLine(Pick(new[]
+            {
+                "Totally understand — let's keep this realistic.",
+                "Fair enough. No need to overbuild from day one.",
+                "That makes sense. Let's start lean."
+            }));
+
+            if (minK > 0)
+            {
+                // Offer a reduced minimum scope
+                int reducedMin = (int)(minK * 0.7);
+                int reducedMax = (int)(maxK * 0.8);
+                sb.AppendLine($"\nFor a leaner version of {bizLabel}, you're looking at **₹{reducedMin}K – ₹{reducedMax}K**.");
+                sb.AppendLine("\nThis would cover the essentials — billing, basic inventory, and reporting — without the extras.");
+            }
+            else
+            {
+                sb.AppendLine($"\nFor a lean, phase-one version of {bizLabel}, we can strip it down to just the essentials.");
+                sb.AppendLine("\nThat typically cuts the cost by 30–40%.");
+            }
+
+            sb.AppendLine(Pick(new[]
+            {
+                "\n\nWe can always add more modules later as your business grows — start simple, scale up.",
+                "\n\nThe approach most clients take: start with billing + inventory, then add payroll and reports after 3 months.",
+                "\n\nNo need to buy everything at once. What's the one thing you can't run the business without?"
+            }));
+
+            return sb.ToString().Trim();
+        }
+
+        private string HandleMinimalSolution(string msg, SessionContext ctx)
+        {
+            var ind = ctx.KnownIndustries.FirstOrDefault();
+            string bizLabel = ind != null ? $"a {ind.Label} system" : "a system";
+
+            // Detect what minimal thing they want
+            bool justBilling   = Has(msg, "billing", "invoice", "bill", "receipt");
+            bool justInventory = Has(msg, "inventory", "stock");
+
+            var sb = new StringBuilder();
+            sb.AppendLine(Pick(new[]
+            {
+                "Got it. Let's keep it simple.",
+                "Makes sense — no need to overcomplicate this.",
+                "Alright, let's start with just what you need."
+            }));
+
+            if (justBilling)
+            {
+                var (_, mn, mx, wk) = PricingEngine.BuildEstimate(new[] { "billing", "desktop_basic" }.ToList(), ctx);
+                sb.AppendLine($"\n**Billing-only system** — ₹{mn}K–₹{mx}K, ready in ~{wk} weeks.");
+                sb.AppendLine("Covers: GST invoices, payment tracking, basic reports. That's it.");
+            }
+            else if (justInventory)
+            {
+                var (_, mn, mx, wk) = PricingEngine.BuildEstimate(new[] { "inventory", "desktop_basic" }.ToList(), ctx);
+                sb.AppendLine($"\n**Inventory-only system** — ₹{mn}K–₹{mx}K, ready in ~{wk} weeks.");
+                sb.AppendLine("Covers: stock tracking, low-stock alerts, purchase entries. Clean and simple.");
+            }
+            else
+            {
+                var coreModules = ctx.MentionedModules.Take(2).ToList();
+                if (coreModules.Count == 0) coreModules.Add("billing");
+                var platforms = ModuleDetector.DetectPlatformKeys(ctx.CombinedUserText, ctx.KnownIndustries, coreModules);
+                var lineItems = platforms.Concat(coreModules).Distinct().ToList();
+                var (_, mn, mx, wk) = PricingEngine.BuildEstimate(lineItems, ctx);
+                if (mn > 0)
+                    sb.AppendLine($"\n**Phase 1 (minimal)** — ₹{mn}K–₹{mx}K, ~{wk} weeks.");
+                sb.AppendLine("Just the core features. We can expand later once you're comfortable.");
+            }
+
+            sb.AppendLine(Pick(new[]
+            {
+                "\n\nWant me to list exactly what's included in this minimal version?",
+                "\n\nShould I outline what phase 2 might look like when you're ready to expand?",
+                "\n\nIs this the direction you want to go, or should we add one more thing?"
+            }));
+
+            return sb.ToString().Trim();
+        }
+
+        private string HandleClosing(SessionContext ctx)
+        {
+            var ind = ctx.KnownIndustries.FirstOrDefault();
+            string lbl = ind != null ? $"your {ind.Emoji} {ind.Label} project" : "this project";
+
+            return Pick(new[]
+            {
+                $"Great — the next step is simple.\n\nJust **scroll to the Contact section** on this page and drop your details. We'll call or WhatsApp you within 24 hours to set up a free 20-minute consultation.\n\nIn that call, you'll get a written proposal with exact scope, timeline, and cost for {lbl}. No pressure, no commitment.",
+                $"Sounds like we're aligned!\n\nThe easiest next step: **fill in the Contact form below** — takes 30 seconds. Our team will reach out within 24 hours.\n\nWe'll prepare a proper proposal for {lbl} — exact features, timeline, and fixed price. Then you decide.",
+                $"Perfect — let's make this happen.\n\n**Scroll down to Contact** and leave your number. We'll call or WhatsApp within 24 hours.\n\nYou'll get a written proposal for {lbl} with no surprises — exact cost, exact timeline."
+            });
+        }
+
+        private string HandleReassure(SessionContext ctx)
+        {
+            var ind = ctx.KnownIndustries.FirstOrDefault();
+            string lbl = ind != null ? $"your {ind.Label} system" : "a system like this";
+
+            return Pick(new[]
+            {
+                $"Totally fine — take your time.\n\nIf it helps, our process is low-risk: we only start building after you've reviewed and approved the full proposal in writing.\n\nFeel free to ask me anything about {lbl} — I'm happy to answer without any pressure.",
+                $"No rush at all.\n\nA lot of our clients feel the same way at this stage — it's a real investment, and it's worth thinking through.\n\nIs there something specific holding you back? I might be able to address it.",
+                $"That's perfectly normal — this is a significant decision.\n\nIf you want, I can simplify the scope, or just answer specific questions about {lbl}. Whatever helps you think it through."
+            });
+        }
+
+        // ─────────────────────────────────────────────────────────────────────
+        //  HUMAN RESPONSE GENERATOR  (length-aware, style-varied, non-robotic)
         // ─────────────────────────────────────────────────────────────────────
 
         private string HumanizeResponse(string rawResponse, AIThought thought, string responseType)
         {
-            // Greeting and farewell — never prepend a filler; they're already natural
-            if (responseType is "greeting" or "farewell" or "thankyou" or "help" or "about")
+            // These types already have natural, first-person openers — don't add filler
+            if (responseType is "greeting" or "farewell" or "thankyou" or "help" or "about"
+                             or "negotiation" or "minimal" or "closing" or "reassure")
                 return rawResponse;
 
-            // Pick a response style
+            // Pick response style based on emotion
             string style = PickStyle(thought);
 
-            // Build a natural opening filler based on emotion + stage + style
+            // Build filler
             string filler = PickFiller(thought, style);
 
             if (string.IsNullOrEmpty(filler))
                 return rawResponse;
 
-            // Don't double-up if the raw response already starts with a conversational opener
-            string rawTrimmed = rawResponse.TrimStart();
-            bool alreadyNatural = rawTrimmed.StartsWith("Got it", StringComparison.OrdinalIgnoreCase)
-                || rawTrimmed.StartsWith("Alright", StringComparison.OrdinalIgnoreCase)
-                || rawTrimmed.StartsWith("Sure", StringComparison.OrdinalIgnoreCase)
-                || rawTrimmed.StartsWith("Makes sense", StringComparison.OrdinalIgnoreCase)
-                || rawTrimmed.StartsWith("That's", StringComparison.OrdinalIgnoreCase)
-                || rawTrimmed.StartsWith("Here's what", StringComparison.OrdinalIgnoreCase)
-                || rawTrimmed.StartsWith("Based on", StringComparison.OrdinalIgnoreCase)
-                || rawTrimmed.StartsWith("Perfect", StringComparison.OrdinalIgnoreCase)
-                || rawTrimmed.StartsWith("Good", StringComparison.OrdinalIgnoreCase);
+            // Don't add filler if response already opens conversationally
+            string raw = rawResponse.TrimStart();
+            bool alreadyNatural =
+                raw.StartsWith("Got it",       StringComparison.OrdinalIgnoreCase) ||
+                raw.StartsWith("Alright",      StringComparison.OrdinalIgnoreCase) ||
+                raw.StartsWith("Sure",         StringComparison.OrdinalIgnoreCase) ||
+                raw.StartsWith("Makes sense",  StringComparison.OrdinalIgnoreCase) ||
+                raw.StartsWith("That's",       StringComparison.OrdinalIgnoreCase) ||
+                raw.StartsWith("Here's what",  StringComparison.OrdinalIgnoreCase) ||
+                raw.StartsWith("Based on",     StringComparison.OrdinalIgnoreCase) ||
+                raw.StartsWith("Perfect",      StringComparison.OrdinalIgnoreCase) ||
+                raw.StartsWith("Good ",        StringComparison.OrdinalIgnoreCase) ||
+                raw.StartsWith("Let me",       StringComparison.OrdinalIgnoreCase) ||
+                raw.StartsWith("No worries",   StringComparison.OrdinalIgnoreCase) ||
+                raw.StartsWith("Happy to",     StringComparison.OrdinalIgnoreCase) ||
+                raw.StartsWith("Totally",      StringComparison.OrdinalIgnoreCase) ||
+                raw.StartsWith("Fair ",        StringComparison.OrdinalIgnoreCase);
 
             if (alreadyNatural) return rawResponse;
 
@@ -1644,11 +1888,9 @@ namespace Website.Services
 
         private static string PickStyle(AIThought thought)
         {
-            // Direct style for pricing stage; friendly for exploring; consultant otherwise
-            if (thought.ConversationStage == "pricing") return "direct";
-            if (thought.UserEmotion == "confused")      return "friendly";
-            if (thought.UserEmotion == "ready-to-buy")  return "direct";
-            // Randomly vary slightly between consultant and friendly
+            if (thought.ConversationStage is "pricing" or "negotiation") return "direct";
+            if (thought.UserEmotion is "confused" or "hesitant")         return "friendly";
+            if (thought.UserEmotion == "ready")                           return "direct";
             return _rng.Next(3) == 0 ? "friendly" : "consultant";
         }
 
@@ -1656,53 +1898,65 @@ namespace Website.Services
         {
             return (thought.ConversationStage, thought.UserEmotion, style) switch
             {
-                ("decision", _, _) => Pick(new[]
+                ("closing", _, _) => Pick(new[]
                 {
-                    "Sounds like you're ready to take this forward — great decision.",
-                    "Perfect. Let me walk you through the next step.",
-                    "Glad we're on the same page."
+                    "Sounds like you're ready — let's take the next step.",
+                    "Great to hear.",
+                    "Perfect."
+                }),
+                ("negotiation", _, _) => Pick(new[]
+                {
+                    "Totally understand.",
+                    "Fair point.",
+                    "Let's keep this realistic."
                 }),
                 ("pricing", "serious", "direct") => Pick(new[]
                 {
-                    "Alright, based on what you've told me so far, here's what I'm thinking…",
-                    "Based on that, let me put together a breakdown for you.",
-                    "Here's what I'm thinking in terms of investment…"
+                    "Alright, based on what you've shared, here's what I'm thinking…",
+                    "Let me put together a breakdown.",
+                    "Here's the investment picture…"
                 }),
                 ("pricing", _, _) => Pick(new[]
                 {
-                    "Good question. Let me give you a realistic number.",
-                    "Makes sense to ask — let me break this down.",
-                    "Here's what I'm thinking on the cost side…"
+                    "Good question. Here's a realistic number.",
+                    "Makes sense — let me break this down.",
+                    "Here's where the cost lands…"
                 }),
-                ("problem", "confused", _) => Pick(new[]
+                (_, "price_sensitive", _) => Pick(new[]
                 {
-                    "Got it — that's actually a very common challenge, and it's completely solvable.",
-                    "I hear you. This comes up a lot, and there's a clear fix.",
-                    "Understood. Let me tell you exactly how we'd handle that."
+                    "Let's keep this affordable.",
+                    "No need to go big right away.",
+                    "Let's find the right scope for your budget."
                 }),
-                ("problem", _, _) => Pick(new[]
+                ("solution", _, "consultant") => Pick(new[]
                 {
-                    "Got it. Here's what a custom system would do for you…",
-                    "Makes sense — and that's exactly the kind of problem we're built to solve.",
-                    "I see what you're dealing with. Here's how we'd approach it."
+                    "Here's what I'm thinking…",
+                    "Based on what you've told me…",
+                    "Let me share what makes sense here."
+                }),
+                ("clarification", _, _) => Pick(new[]
+                {
+                    "Got it.",
+                    "Makes sense.",
+                    "Understood."
+                }),
+                (_, "confused", _) => Pick(new[]
+                {
+                    "No worries — let me make this simple.",
+                    "Let me clear that up.",
+                    "Happy to walk you through this."
                 }),
                 (_, "curious", "friendly") => Pick(new[]
                 {
                     "Happy to help with that!",
-                    "Great question — let me walk you through it.",
-                    "Sure, let me explain."
-                }),
-                (_, "confused", _) => Pick(new[]
-                {
-                    "No worries, let me make this simple.",
-                    "Let me clear that up for you.",
-                    "Totally fine — let me walk you through this step by step."
+                    "Great question.",
+                    "Sure — let me explain."
                 }),
                 (_, _, "consultant") => Pick(new[]
                 {
                     "Here's what I'm thinking…",
                     "Based on that…",
-                    "Let me share my perspective on this."
+                    "Let me share my perspective."
                 }),
                 _ => ""
             };

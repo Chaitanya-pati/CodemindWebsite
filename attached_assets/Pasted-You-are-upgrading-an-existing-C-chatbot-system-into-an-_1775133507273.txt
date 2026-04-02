@@ -1,0 +1,277 @@
+You are upgrading an existing C# chatbot system into an advanced human-like AI consultant.
+
+The current system:
+
+* Uses intent classification, module detection, and pricing engine
+* Works but feels robotic and template-based
+
+Your task:
+Transform it into a smart, human-like conversational AI with thinking, emotion awareness, adaptive responses, and decision-making.
+
+---
+
+# 🧠 CORE ARCHITECTURE (MANDATORY)
+
+Refactor the chatbot into 5 layers:
+
+### 1. THINKING LAYER (AI BRAIN)
+
+Create a class:
+
+```csharp
+public class AIThought
+{
+    public string UserGoal;
+    public string ConversationStage; // discovery, clarification, solution, pricing, negotiation, closing
+    public string UserEmotion; // curious, confused, serious, hesitant, price_sensitive, ready
+    public bool HasBudgetConcern;
+    public bool WantsMinimalSolution;
+    public bool IsExploring;
+    public bool IsReadyToBuy;
+    public string MissingInfo;
+    public string BestNextAction;
+}
+```
+
+This layer MUST:
+
+* Analyze full conversation (not just last message)
+* Infer what user REALLY wants
+* Detect hidden intent (not just keywords)
+* Detect emotional signals (like “too costly” → hesitation)
+
+---
+
+### 2. CONVERSATION STAGE ENGINE
+
+Track where user is:
+
+* Discovery → user just arrived
+* Clarification → describing business
+* Solution → bot explaining system
+* Pricing → discussing cost
+* Negotiation → user reacting to price
+* Closing → ready to convert
+
+Store in SessionContext:
+
+```csharp
+public string ConversationStage;
+```
+
+Update dynamically every message.
+
+---
+
+### 3. EMOTION ENGINE (CRITICAL)
+
+Detect tone:
+
+Rules:
+
+* "too much", "expensive" → price_sensitive
+* "ok", "fine" → neutral
+* "tell me price" → serious
+* "how does it work" → curious
+* "let's start" → ready
+
+DO NOT ignore emotion.
+
+---
+
+### 4. DECISION ENGINE (BRAIN OF SYSTEM)
+
+Based on AIThought, decide response strategy:
+
+Possible actions:
+
+* Ask a smart question
+* Reduce scope
+* Give estimate
+* Give insight
+* Reassure
+* Push to close
+
+Example:
+
+IF price_sensitive:
+→ simplify + reduce cost + reassure
+
+IF exploring:
+→ ask questions, don’t dump info
+
+IF ready_to_buy:
+→ move to contact/closing
+
+---
+
+### 5. HUMAN RESPONSE GENERATOR (MOST IMPORTANT)
+
+Rewrite response generation completely.
+
+Rules:
+
+* NEVER sound like template
+
+* NEVER repeat same structure
+
+* ALWAYS feel conversational
+
+* Use natural fillers:
+
+  * “Got it…”
+  * “Makes sense”
+  * “Here’s what I’m thinking”
+  * “Let’s keep this simple”
+  * “No need to overbuild”
+
+* Keep responses SHORTER and SMARTER
+
+* Avoid feature dumping unless asked
+
+---
+
+# 🚫 REMOVE BAD BEHAVIOR
+
+* Stop repeating full feature lists
+* Stop giving same pricing again and again
+* Stop ignoring user constraints
+* Stop acting like brochure
+
+---
+
+# ✅ ADD INTELLIGENCE FEATURES
+
+### 1. CONTEXT MEMORY IMPROVEMENT
+
+Add to SessionContext:
+
+```csharp
+public string UserIntentSummary;
+public string LastSuggestion;
+public bool PriceDiscussed;
+public bool ScopeReduced;
+```
+
+---
+
+### 2. DYNAMIC SCOPE CONTROL
+
+If user says:
+
+* "only billing" → remove all other modules
+* "simple" → minimal solution
+* "cheap" → low-cost version
+
+---
+
+### 3. NEGOTIATION HANDLING
+
+If user reacts to price:
+
+* Acknowledge feeling
+* Reduce scope
+* Offer phased approach
+
+---
+
+### 4. RESPONSE VARIATION SYSTEM
+
+Create multiple variations per response type.
+
+Randomize slightly to avoid repetition.
+
+---
+
+### 5. SMART FOLLOW-UP QUESTIONS
+
+Instead of generic:
+Ask targeted:
+
+* “Do you need barcode scanning?”
+* “How many bills per day?”
+* “Single shop or multiple branches?”
+
+---
+
+### 6. MICRO-CONVERSATION STYLE
+
+Break responses naturally:
+
+* Use small paragraphs
+* Avoid long blocks
+* Feel like WhatsApp chat
+
+---
+
+### 7. CONFIDENCE-BASED RESPONSES
+
+If unsure:
+→ Ask instead of assuming
+
+---
+
+### 8. HUMAN-LIKE FLOW EXAMPLES
+
+BAD:
+"Here is full system and pricing..."
+
+GOOD:
+"Alright… based on what you said, you really just need billing.\n\nNo need for full system right now."
+
+---
+
+### 9. NO HARD DEPENDENCY ON KEYWORDS
+
+Use keywords only as hints.
+
+Final decision must depend on:
+
+* context
+* history
+* AIThought
+
+---
+
+### 10. RESPONSE LENGTH CONTROL
+
+* If user gives short message → short reply
+* If user detailed → slightly detailed reply
+
+---
+
+# 🎯 FINAL GOAL
+
+The chatbot should:
+
+* Feel like a smart business consultant
+* Adapt to user behavior
+* Think before answering
+* Guide instead of dump info
+* Handle objections naturally
+* Close conversations effectively
+
+---
+
+# OUTPUT
+
+Refactor ChatbotService:
+
+* Add Thinking Layer
+* Add Emotion Engine
+* Add Decision Engine
+* Replace Response Generator
+* Improve Context System
+
+Keep:
+
+* PricingEngine
+* ModuleDetector
+* Industry detection
+
+But wrap them inside intelligent reasoning.
+
+---
+
+FINAL RESULT:
+A chatbot that feels like a human advisor, not a scripted bot.
