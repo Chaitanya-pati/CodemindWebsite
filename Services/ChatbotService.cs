@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.RegularExpressions;
+using FuzzySharp;
 
 namespace Website.Services
 {
@@ -359,6 +360,18 @@ namespace Website.Services
     }
 
     // ─────────────────────────────────────────────────────────────────────────
+    //  SEMANTIC MEMORY — stores past exchanges for similarity reuse
+    // ─────────────────────────────────────────────────────────────────────────
+
+    public class SemanticMemory
+    {
+        public string UserMessage { get; set; } = "";
+        public string BotResponse { get; set; } = "";
+        public string Intent      { get; set; } = "";
+        public int    Score       { get; set; }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
     //  LEARNING ENGINE — in-memory log of outcomes for pattern analysis
     // ─────────────────────────────────────────────────────────────────────────
 
@@ -366,6 +379,36 @@ namespace Website.Services
     {
         private static readonly List<ConversationLog> _logs = new();
         private static readonly object _lock = new();
+
+        // ── Semantic Memory store ────────────────────────────────────────────
+        public static readonly List<SemanticMemory> Memory = new();
+        private static readonly object _memLock = new();
+
+        public static void StoreMemory(string userMessage, string botResponse,
+            string intent, int convScore)
+        {
+            lock (_memLock)
+            {
+                Memory.Add(new SemanticMemory
+                {
+                    UserMessage = userMessage,
+                    BotResponse = botResponse,
+                    Intent      = intent,
+                    Score       = convScore
+                });
+                if (Memory.Count > 500)
+                    Memory.RemoveAt(0);
+            }
+        }
+
+        public static int GetScore(string responseType)
+        {
+            lock (_memLock)
+            {
+                var matches = Memory.Where(m => m.Intent == responseType).ToList();
+                return matches.Count == 0 ? 0 : (int)matches.Average(m => m.Score);
+            }
+        }
 
         public static void Log(string userMsg, string botResponse,
             SalesStrategy strategy, int convScore)
@@ -919,6 +962,16 @@ namespace Website.Services
             // ── LAYER 8: DECISION ENGINE (thought + intent → response type) ──
             var responseType = Decide(thought, intent, ctx);
 
+            // ── SEMANTIC MEMORY CHECK — reuse a past high-quality response ───
+            var similar = FindBestMatch(msg);
+            if (similar != null && similar.Score > 50)
+                return similar.BotResponse;
+
+            // ── MEMORY-AWARE REASONING — let learned patterns influence type ─
+            var learnedType = ReasonResponse(msg, ctx);
+            if (LearningEngine.GetScore(learnedType) > 40)
+                responseType = learnedType;
+
             // ── RAW RESPONSE FROM EXISTING HANDLERS ─────────────────────────
             var raw2 = responseType switch
             {
@@ -968,6 +1021,9 @@ namespace Website.Services
 
             // ── LAYER 10: LEARNING ENGINE — log for pattern analysis ─────────
             LearningEngine.Log(userMessage, finalResponse, strategy, conv.Score);
+
+            // ── SEMANTIC MEMORY — store for future similarity matching ────────
+            LearningEngine.StoreMemory(userMessage, finalResponse, responseType, conv.Score);
 
             return finalResponse;
         }
@@ -2643,6 +2699,79 @@ namespace Website.Services
             var kept = lines.Take(3).ToList();
             kept.Add(lines.Last());
             return string.Join("\n\n", kept);
+        }
+
+        // ─────────────────────────────────────────────────────────────────────
+        //  SEMANTIC SIMILARITY ENGINE — finds best past match via FuzzySharp
+        // ─────────────────────────────────────────────────────────────────────
+
+        private static SemanticMemory? FindBestMatch(string msg)
+        {
+            List<SemanticMemory> snapshot;
+            lock (LearningEngine.Memory)
+                snapshot = LearningEngine.Memory.ToList();
+
+            int bestScore = 0;
+            SemanticMemory? best = null;
+
+            foreach (var m in snapshot)
+            {
+                int score = Fuzz.PartialRatio(msg, m.UserMessage);
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    best = m;
+                }
+            }
+
+            return bestScore > 75 ? best : null;
+        }
+
+        // ─────────────────────────────────────────────────────────────────────
+        //  CONTEXTUAL REASONING ENGINE — infers response type from message tone
+        // ─────────────────────────────────────────────────────────────────────
+
+        private static string ReasonResponse(string msg, SessionContext ctx)
+        {
+            if (msg.Contains("simple") || msg.Contains("basic") || msg.Contains("minimal"))
+                return "minimal";
+
+            if (msg.Contains("cost") || msg.Contains("price") || msg.Contains("how much") || msg.Contains("₹"))
+                return "price";
+
+            if (msg.Contains("start") || msg.Contains("contact") || msg.Contains("go ahead") || msg.Contains("proceed"))
+                return "closing";
+
+            if (msg.Contains("feature") || msg.Contains("include") || msg.Contains("modules") || msg.Contains("what else"))
+                return "feature";
+
+            return "solution";
+        }
+
+        // ─────────────────────────────────────────────────────────────────────
+        //  DYNAMIC RESPONSE BUILDER — generates varied, non-robotic openers
+        // ─────────────────────────────────────────────────────────────────────
+
+        private string BuildDynamicResponse(string type, SessionContext ctx)
+        {
+            string intro = Pick(new[]
+            {
+                "Got it…",
+                "Makes sense…",
+                "Alright…",
+                "Understood…"
+            });
+
+            string body = type switch
+            {
+                "minimal"  => "Let's keep this simple and focused on what you really need.",
+                "price"    => "Here's what you're looking at based on what you've told me.",
+                "closing"  => "We can get started anytime — just reach out and we'll take it from there.",
+                "feature"  => "Here's what I'd typically include for a system like yours.",
+                _          => "Here's what I'd suggest based on your situation."
+            };
+
+            return $"{intro}\n\n{body}";
         }
 
         // ─────────────────────────────────────────────────────────────────────
