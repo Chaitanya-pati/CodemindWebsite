@@ -1995,6 +1995,9 @@
         const qr     = document.getElementById('quickReplies');
         let opened   = false;
 
+        // Conversation history — array of {role, content} kept in memory for this session
+        const history = [];
+
         // Show notification dot after 4 s
         setTimeout(() => { if (!opened) notif.style.display = 'block'; }, 4000);
 
@@ -2003,7 +2006,7 @@
             notif.style.display = 'none';
             win.classList.toggle('chat-open');
             if (win.classList.contains('chat-open') && msgs.children.length === 0) {
-                sendToBot('hello');
+                sendToBot('hello', true /* skipHistory */);
             }
         });
         close.addEventListener('click', () => win.classList.remove('chat-open'));
@@ -2035,20 +2038,27 @@
             addBubble(text, 'user');
             input.value = '';
             input.style.height = 'auto';
+            // Add user turn to history BEFORE sending
+            history.push({ role: 'user', content: text });
             sendToBot(text);
         }
 
-        function sendToBot(text) {
+        function sendToBot(text, skipHistory) {
             showTyping(true);
+            // Send current message + all previous turns (exclude the current user message if skipHistory)
+            const historyToSend = skipHistory ? [] : history.slice(0, -1); // all turns before the current message
             fetch('/Home/Chat', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ message: text })
+                body: JSON.stringify({ message: text, history: historyToSend })
             })
             .then(r => r.json())
             .then(data => {
                 showTyping(false);
-                addBubble(data.reply || 'Sorry, something went wrong.', 'bot');
+                const reply = data.reply || 'Sorry, something went wrong.';
+                addBubble(reply, 'bot');
+                // Record bot reply in history for future context
+                history.push({ role: 'bot', content: reply });
             })
             .catch(() => {
                 showTyping(false);
@@ -2060,10 +2070,11 @@
             const div = document.createElement('div');
             div.className = 'chat-bubble ' + role;
             if (role === 'bot') {
-                // Render **bold** markdown
+                // Render **bold** markdown and newlines
                 div.innerHTML = text
                     .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
-                    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+                    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                    .replace(/\n/g, '<br>');
             } else {
                 div.textContent = text;
             }

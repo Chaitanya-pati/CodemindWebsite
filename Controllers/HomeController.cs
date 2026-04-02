@@ -20,10 +20,7 @@ namespace Website.Controllers
             _contactDataPath = Path.Combine("wwwroot", "contacts.json");
         }
 
-        public IActionResult Index()
-        {
-            return View();
-        }
+        public IActionResult Index() => View();
 
         [HttpPost]
         public IActionResult Contact([FromBody] ContactFormModel model)
@@ -51,24 +48,20 @@ namespace Website.Controllers
             if (string.IsNullOrWhiteSpace(request?.Message))
                 return Json(new { reply = "Please type a message." });
 
-            var reply = _chatbot.GetResponse(request.Message);
+            var reply = _chatbot.GetResponse(request.Message, request.History ?? new());
             return Json(new { reply });
         }
 
-        public IActionResult Privacy()
-        {
-            return View();
-        }
+        public IActionResult Privacy() => View();
 
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-        public IActionResult Error()
-        {
-            return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
-        }
+        public IActionResult Error() =>
+            View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
     }
 
     public class ChatRequest
     {
         public string? Message { get; set; }
+        public List<ConversationTurn>? History { get; set; }
     }
 }
