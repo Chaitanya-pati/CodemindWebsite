@@ -43,13 +43,31 @@ namespace Website.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> Chat([FromBody] ChatRequest request)
+        public async Task ChatStream([FromBody] ChatRequest request)
         {
-            if (string.IsNullOrWhiteSpace(request?.Message))
-                return Json(new { reply = "Please type a message." });
+            Response.ContentType = "text/event-stream; charset=utf-8";
+            Response.Headers["Cache-Control"] = "no-cache";
+            Response.Headers["X-Accel-Buffering"] = "no";
 
-            var reply = await _chatbot.GetResponseAsync(request.Message, request.History ?? new());
-            return Json(new { reply });
+            if (string.IsNullOrWhiteSpace(request?.Message))
+            {
+                await Response.WriteAsync("data: {\"t\":\"Please type a message.\"}\n\n");
+                return;
+            }
+
+            var ct = HttpContext.RequestAborted;
+
+            await foreach (var chunk in _chatbot.GetStreamingResponseAsync(
+                request.Message, request.History ?? new(), ct))
+            {
+                if (ct.IsCancellationRequested) break;
+                var json = System.Text.Json.JsonSerializer.Serialize(new { t = chunk });
+                await Response.WriteAsync($"data: {json}\n\n", ct);
+                await Response.Body.FlushAsync(ct);
+            }
+
+            await Response.WriteAsync("data: [DONE]\n\n", ct);
+            await Response.Body.FlushAsync(ct);
         }
 
         public IActionResult Privacy() => View();

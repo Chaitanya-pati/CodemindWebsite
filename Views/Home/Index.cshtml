@@ -2168,41 +2168,82 @@
             sendToBot(text);
         }
 
-        function sendToBot(text, skipHistory) {
+        async function sendToBot(text, skipHistory) {
             showTyping(true);
-            // Send current message + all previous turns (exclude the current user message if skipHistory)
-            const historyToSend = skipHistory ? [] : history.slice(0, -1); // all turns before the current message
-            fetch('/Home/Chat', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ message: text, history: historyToSend })
-            })
-            .then(r => r.json())
-            .then(data => {
+            const historyToSend = skipHistory ? [] : history.slice(0, -1);
+
+            let botDiv = null;
+            let fullText = '';
+
+            try {
+                const response = await fetch('/Home/ChatStream', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: text, history: historyToSend })
+                });
+
+                if (!response.ok || !response.body) throw new Error('Network error');
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                let buffer = '';
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+
+                    buffer += decoder.decode(value, { stream: true });
+                    const lines = buffer.split('\n');
+                    buffer = lines.pop() ?? '';
+
+                    for (const line of lines) {
+                        if (!line.startsWith('data: ')) continue;
+                        const data = line.slice(6).trim();
+                        if (data === '[DONE]') break;
+
+                        try {
+                            const obj = JSON.parse(data);
+                            if (!botDiv) {
+                                showTyping(false);
+                                botDiv = document.createElement('div');
+                                botDiv.className = 'chat-bubble bot';
+                                msgs.appendChild(botDiv);
+                            }
+                            fullText += obj.t;
+                            botDiv.innerHTML = renderBotText(fullText);
+                            msgs.scrollTop = msgs.scrollHeight;
+                        } catch (_) {}
+                    }
+                }
+
+                if (!botDiv) {
+                    showTyping(false);
+                    addBubble('Sorry, I could not get a response. Please try again.', 'bot');
+                } else {
+                    history.push({ role: 'bot', content: fullText });
+                }
+            } catch (_) {
                 showTyping(false);
-                const reply = data.reply || 'Sorry, something went wrong.';
-                addBubble(reply, 'bot');
-                // Record bot reply in history for future context
-                history.push({ role: 'bot', content: reply });
-            })
-            .catch(() => {
-                showTyping(false);
-                addBubble('Sorry, I could not connect. Please try again.', 'bot');
-            });
+                if (botDiv) {
+                    botDiv.innerHTML = renderBotText('Sorry, I could not connect. Please try again.');
+                } else {
+                    addBubble('Sorry, I could not connect. Please try again.', 'bot');
+                }
+            }
+        }
+
+        function renderBotText(text) {
+            return text
+                .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+                .replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')
+                .replace(/\n/g,'<br>');
         }
 
         function addBubble(text, role) {
             const div = document.createElement('div');
             div.className = 'chat-bubble ' + role;
-            if (role === 'bot') {
-                // Render **bold** markdown and newlines
-                div.innerHTML = text
-                    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
-                    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-                    .replace(/\n/g, '<br>');
-            } else {
-                div.textContent = text;
-            }
+            div.innerHTML = role === 'bot' ? renderBotText(text) : '';
+            if (role !== 'bot') div.textContent = text;
             msgs.appendChild(div);
             msgs.scrollTop = msgs.scrollHeight;
         }

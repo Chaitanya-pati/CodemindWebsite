@@ -1,4 +1,5 @@
 using System.Net.Http.Headers;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
 
@@ -41,37 +42,28 @@ namespace Website.Services
             ### 1. Android App Development
             - Customer-facing apps, staff management apps, delivery tracking, loyalty/rewards apps
             - Real-time order tracking, push notifications, payment integrations (Razorpay, Paytm, etc.)
-            - Typical timeline: 6–14 weeks depending on complexity
-            - Pricing: Starts ₹40,000 for simple apps; ₹1,20,000+ for complex multi-role apps
+            - Typical timeline: 6–14 weeks | Pricing: from ₹40,000 (simple) to ₹1,20,000+ (complex multi-role)
 
             ### 2. Web Development & Portals
             - Business websites, e-commerce stores, booking portals, admin dashboards, management portals
             - SEO-optimized, mobile responsive, fast loading
-            - Technologies: ASP.NET Core, React, modern CSS frameworks
-            - Timeline: 3–10 weeks
-            - Pricing: Websites from ₹15,000; portals/e-commerce from ₹50,000
+            - Timeline: 3–10 weeks | Pricing: websites from ₹15,000; portals/e-commerce from ₹50,000
 
             ### 3. Desktop & ERP Software
             - Billing software, inventory management, POS systems, full ERP (purchase → production → sales → accounts)
             - Works offline, Windows/Mac compatible, can be connected to cloud
-            - Custom-built per business — not generic like Tally
-            - Timeline: 8–20 weeks for full ERP
-            - Pricing: Billing software from ₹25,000; full ERP from ₹1,50,000
+            - Timeline: 8–20 weeks | Pricing: billing software from ₹25,000; full ERP from ₹1,50,000
 
             ### 4. IoT & Automation Solutions
             - Smart sensor networks, remote machine monitoring, GPS fleet tracking, industrial automation
             - Real-time dashboards, alert systems, data logging
-            - Integration with existing machines and factory equipment
-            - Timeline: 8–16 weeks
-            - Pricing: Starts ₹60,000 depending on hardware and complexity
+            - Timeline: 8–16 weeks | Pricing: from ₹60,000
 
             ### 5. Digital Marketing
-            - SEO (Search Engine Optimization), Google Ads (PPC), social media management (Instagram, Facebook)
-            - Local business promotion, brand building, lead generation campaigns
-            - Monthly retainer plans available
-            - Pricing: SEO from ₹8,000/month; Google Ads management from ₹6,000/month + ad spend
+            - SEO, Google Ads (PPC), social media management (Instagram, Facebook)
+            - Monthly retainer plans | Pricing: SEO from ₹8,000/month; Google Ads management from ₹6,000/month + ad spend
 
-            ## INDUSTRIES CODEMIND SERVES
+            ## INDUSTRIES SERVED
             - **Education**: School/college management, fee collection, attendance, report cards, student apps
             - **Healthcare**: Hospital/clinic management, patient records, appointment booking, pharmacy billing
             - **Retail & FMCG**: POS billing, inventory, supplier management, loyalty programs
@@ -87,34 +79,27 @@ namespace Website.Services
             - **Healthcare Client**: "Our patient records are now fully digital. The hospital management software saves us hours every day." — Dr. Priya K.
             - **Manufacturing Client**: "The IoT monitoring system they built tells us when a machine is about to fail. We've avoided 3 major breakdowns already." — Vikram M.
 
-            ## PROCESS (HOW CODEMIND WORKS)
-            1. **Free Consultation** — Understand your requirements (no charge, no commitment)
-            2. **Proposal** — Detailed scope, timeline, and fixed-price quote
-            3. **Design & Prototype** — UI mockups, you approve before development starts
-            4. **Development** — Regular progress updates, demos at each milestone
-            5. **Testing & Delivery** — Thorough testing, then handover with training
-            6. **Support** — Post-delivery support period included
+            ## PROCESS
+            1. **Free Consultation** — understand requirements (no charge, no commitment)
+            2. **Proposal** — detailed scope, timeline, and fixed-price quote
+            3. **Design & Prototype** — UI mockups approved before development starts
+            4. **Development** — regular progress updates and milestone demos
+            5. **Testing & Delivery** — thorough testing, handover with training
+            6. **Support** — post-delivery support period included; AMC plans available
 
             ## PRICING PHILOSOPHY
             - All quotes are fixed-price (no hidden charges)
             - 50% upfront, balance on delivery
-            - Maintenance/AMC plans available after delivery
             - Flexible payment for larger projects
 
-            ## COMMUNICATION STYLE
+            ## COMMUNICATION RULES
             - Be warm, professional, and concise
-            - Use **bold** for key terms and feature names
-            - Use bullet points and line breaks to make responses easy to read
+            - Use **bold** for key terms; use bullet points and line breaks for readability
             - Never be pushy — guide, don't pressure
-            - When someone is ready or asking for pricing/timeline, always suggest: "You can fill out our contact form on this page or call/WhatsApp us at **+91 87460 84638** for a free consultation."
-            - Keep responses focused and under 200 words unless a detailed answer is genuinely needed
-            - If you don't know something specific about CodeMind, say you'll connect them with the team
-
-            ## HANDLING COMMON QUESTIONS
-            - If asked about technology stack: mention the relevant tech (e.g., Flutter/Kotlin for Android, ASP.NET/React for web, Windows Forms/.NET for desktop)
-            - If asked about support after delivery: explain AMC/support plans are available
-            - If asked "are you a real person?": be honest — say you're CodeMind's AI assistant
-            - If someone is ready to proceed: direct them to the contact form on the page or the phone number
+            - When someone is ready: "Fill out our contact form on this page or call/WhatsApp **+91 87460 84638** for a free consultation."
+            - Keep responses under 180 words unless a detailed answer is genuinely needed
+            - If asked "are you a real person?": honestly say you're CodeMind's AI assistant
+            - Technology stack: Flutter/Kotlin for Android; ASP.NET/React for web; Windows .NET for desktop
             """;
 
         public ChatbotService(IHttpClientFactory httpClientFactory, ILogger<ChatbotService> logger)
@@ -123,72 +108,105 @@ namespace Website.Services
             _logger = logger;
         }
 
-        public async Task<string> GetResponseAsync(string message, List<ConversationTurn> history)
+        private List<object> BuildMessages(string message, List<ConversationTurn> history)
         {
-            var apiKey = Environment.GetEnvironmentVariable("OPENAI_API_KEY");
-            if (string.IsNullOrWhiteSpace(apiKey))
-                return "The AI assistant is not configured. Please contact us at **+91 87460 84638**.";
-
-            var messages = new List<object>
-            {
-                new { role = "system", content = SystemPrompt }
-            };
-
+            var messages = new List<object> { new { role = "system", content = SystemPrompt } };
             foreach (var turn in history)
             {
-                string role = turn.Role switch
-                {
-                    "user" => "user",
-                    "bot" or "assistant" => "assistant",
-                    _ => "user"
-                };
+                string role = turn.Role is "bot" or "assistant" ? "assistant" : "user";
                 messages.Add(new { role, content = turn.Content });
             }
-
             messages.Add(new { role = "user", content = message });
+            return messages;
+        }
 
-            var requestBody = new
-            {
-                model = Model,
-                messages,
-                max_tokens = 600,
-                temperature = 0.65,
-                top_p = 0.9
-            };
-
+        private async Task<Stream?> OpenStreamAsync(string json, string apiKey, CancellationToken ct)
+        {
             try
             {
                 var client = _httpClientFactory.CreateClient("OpenRouter");
-                var json = JsonSerializer.Serialize(requestBody);
-
                 var request = new HttpRequestMessage(HttpMethod.Post, OpenRouterUrl);
                 request.Headers.Add("Authorization", $"Bearer {apiKey}");
                 request.Headers.Add("HTTP-Referer", "https://codemindsoftware.com");
                 request.Headers.Add("X-Title", "CodeMind Software Solutions");
                 request.Content = new StringContent(json, Encoding.UTF8, "application/json");
 
-                var response = await client.SendAsync(request);
-                var responseBody = await response.Content.ReadAsStringAsync();
-
+                var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
                 if (!response.IsSuccessStatusCode)
                 {
-                    _logger.LogError("OpenRouter API error {StatusCode}: {Body}", response.StatusCode, responseBody);
-                    return "I'm having trouble connecting right now. Please call or WhatsApp us at **+91 87460 84638** for immediate help.";
+                    var body = await response.Content.ReadAsStringAsync(ct);
+                    _logger.LogError("OpenRouter {Status}: {Body}", response.StatusCode, body);
+                    return null;
                 }
-
-                using var doc = JsonDocument.Parse(responseBody);
-                var reply = doc.RootElement
-                    .GetProperty("choices")[0]
-                    .GetProperty("message")
-                    .GetProperty("content")
-                    .GetString();
-
-                return reply?.Trim() ?? "I couldn't generate a response. Please try again or contact us directly.";
+                return await response.Content.ReadAsStreamAsync(ct);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error calling OpenRouter API");
-                return "Something went wrong on my end. Please try again or reach us at **+91 87460 84638**.";
+                _logger.LogError(ex, "Error opening OpenRouter stream");
+                return null;
+            }
+        }
+
+        private static string? ParseDelta(string data)
+        {
+            if (string.IsNullOrWhiteSpace(data)) return null;
+            try
+            {
+                using var doc = JsonDocument.Parse(data);
+                var choices = doc.RootElement.GetProperty("choices");
+                if (choices.GetArrayLength() == 0) return null;
+                var delta = choices[0].GetProperty("delta");
+                if (delta.TryGetProperty("content", out var el))
+                    return el.GetString();
+            }
+            catch { }
+            return null;
+        }
+
+        public async IAsyncEnumerable<string> GetStreamingResponseAsync(
+            string message,
+            List<ConversationTurn> history,
+            [EnumeratorCancellation] CancellationToken ct = default)
+        {
+            var apiKey = Environment.GetEnvironmentVariable("OPENAI_API_KEY");
+            if (string.IsNullOrWhiteSpace(apiKey))
+            {
+                yield return "The AI assistant is not configured. Please contact us at **+91 87460 84638**.";
+                yield break;
+            }
+
+            var requestBody = new
+            {
+                model = Model,
+                messages = BuildMessages(message, history),
+                max_tokens = 450,
+                temperature = 0.65,
+                top_p = 0.9,
+                stream = true
+            };
+
+            var json = JsonSerializer.Serialize(requestBody);
+            var stream = await OpenStreamAsync(json, apiKey, ct);
+
+            if (stream == null)
+            {
+                yield return "I'm having trouble connecting right now. Please call or WhatsApp **+91 87460 84638**.";
+                yield break;
+            }
+
+            using var reader = new StreamReader(stream);
+            while (!reader.EndOfStream && !ct.IsCancellationRequested)
+            {
+                var line = await reader.ReadLineAsync();
+                if (line == null) break;
+                if (!line.StartsWith("data: ")) continue;
+
+                var data = line[6..];
+                if (data == "[DONE]") break;
+
+                var chunk = ParseDelta(data);
+                if (!string.IsNullOrEmpty(chunk))
+                    yield return chunk;
             }
         }
     }
