@@ -18,7 +18,7 @@ namespace Website.Services
         private readonly IConfiguration _configuration;
 
         private const string OpenRouterUrl = "https://openrouter.ai/api/v1/chat/completions";
-        private const string Model = "meta-llama/llama-3.3-70b-instruct:free";
+        private const string Model = "openai/gpt-oss-20b:free";
 
         private static readonly string SystemPrompt = """
             You are the AI sales and support assistant for **CodeMind Software Solutions**, a custom software development company.
