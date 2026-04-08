@@ -15,6 +15,7 @@ namespace Website.Services
     {
         private readonly IHttpClientFactory _httpClientFactory;
         private readonly ILogger<ChatbotService> _logger;
+        private readonly IConfiguration _configuration;
 
         private const string OpenRouterUrl = "https://openrouter.ai/api/v1/chat/completions";
         private const string Model = "openai/gpt-4o-mini";
@@ -98,10 +99,11 @@ namespace Website.Services
             - Technology stack: Flutter/Kotlin for Android; ASP.NET/React for web; Windows .NET for desktop
             """;
 
-        public ChatbotService(IHttpClientFactory httpClientFactory, ILogger<ChatbotService> logger)
+        public ChatbotService(IHttpClientFactory httpClientFactory, ILogger<ChatbotService> logger, IConfiguration configuration)
         {
             _httpClientFactory = httpClientFactory;
             _logger = logger;
+            _configuration = configuration;
         }
 
         private List<object> BuildMessages(string message, List<ConversationTurn> history)
@@ -164,7 +166,7 @@ namespace Website.Services
             List<ConversationTurn> history,
             [EnumeratorCancellation] CancellationToken ct = default)
         {
-            var apiKey = Environment.GetEnvironmentVariable("OPENAI_API_KEY");
+            var apiKey = _configuration["ChatbotCore"];
             if (string.IsNullOrWhiteSpace(apiKey))
             {
                 yield return "The AI assistant is not configured. Please contact us at **+91 87460 84638**.";
