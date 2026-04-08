@@ -17,8 +17,8 @@ namespace Website.Services
         private readonly ILogger<ChatbotService> _logger;
         private readonly IConfiguration _configuration;
 
-        private const string OpenRouterUrl = "https://openrouter.ai/api/v1/chat/completions";
-        private const string Model = "openai/gpt-oss-20b:free";
+        private const string GroqUrl = "https://api.groq.com/openai/v1/chat/completions";
+        private const string Model = "llama-3.3-70b-versatile";
 
         private static readonly string SystemPrompt = """
             You are the AI sales and support assistant for **CodeMind Software Solutions**, a custom software development company.
@@ -122,25 +122,23 @@ namespace Website.Services
         {
             try
             {
-                var client = _httpClientFactory.CreateClient("OpenRouter");
-                var request = new HttpRequestMessage(HttpMethod.Post, OpenRouterUrl);
+                var client = _httpClientFactory.CreateClient("Groq");
+                var request = new HttpRequestMessage(HttpMethod.Post, GroqUrl);
                 request.Headers.Add("Authorization", $"Bearer {apiKey}");
-                request.Headers.Add("HTTP-Referer", "https://codemindsoftware.com");
-                request.Headers.Add("X-Title", "CodeMind Software Solutions");
                 request.Content = new StringContent(json, Encoding.UTF8, "application/json");
 
                 var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
                 if (!response.IsSuccessStatusCode)
                 {
                     var body = await response.Content.ReadAsStringAsync(ct);
-                    _logger.LogError("OpenRouter {Status}: {Body}", response.StatusCode, body);
+                    _logger.LogError("Groq {Status}: {Body}", response.StatusCode, body);
                     return null;
                 }
                 return await response.Content.ReadAsStreamAsync(ct);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error opening OpenRouter stream");
+                _logger.LogError(ex, "Error opening Groq stream");
                 return null;
             }
         }
