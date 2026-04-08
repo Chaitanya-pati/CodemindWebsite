@@ -59,10 +59,6 @@ namespace Website.Services
             - Real-time dashboards, alert systems, data logging
             - Timeline: 8–16 weeks | Pricing: from ₹60,000
 
-            ### 5. Digital Marketing
-            - SEO, Google Ads (PPC), social media management (Instagram, Facebook)
-            - Monthly retainer plans | Pricing: SEO from ₹8,000/month; Google Ads management from ₹6,000/month + ad spend
-
             ## INDUSTRIES SERVED
             - **Education**: School/college management, fee collection, attendance, report cards, student apps
             - **Healthcare**: Hospital/clinic management, patient records, appointment booking, pharmacy billing
