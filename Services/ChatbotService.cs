@@ -164,7 +164,7 @@ namespace Website.Services
             List<ConversationTurn> history,
             [EnumeratorCancellation] CancellationToken ct = default)
         {
-            var apiKey = _configuration["ChatbotCore"];
+            var apiKey = _configuration["GroqApiKey"];
             if (string.IsNullOrWhiteSpace(apiKey))
             {
                 yield return "The AI assistant is not configured. Please contact us at **+91 87460 84638**.";
