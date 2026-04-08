@@ -162,9 +162,14 @@ namespace Website.Services
             {
                 var client = _httpClientFactory.CreateClient("OpenRouter");
                 var json = JsonSerializer.Serialize(requestBody);
-                var httpContent = new StringContent(json, Encoding.UTF8, "application/json");
 
-                var response = await client.PostAsync(OpenRouterUrl, httpContent);
+                var request = new HttpRequestMessage(HttpMethod.Post, OpenRouterUrl);
+                request.Headers.Add("Authorization", $"Bearer {apiKey}");
+                request.Headers.Add("HTTP-Referer", "https://codemindsoftware.com");
+                request.Headers.Add("X-Title", "CodeMind Software Solutions");
+                request.Content = new StringContent(json, Encoding.UTF8, "application/json");
+
+                var response = await client.SendAsync(request);
                 var responseBody = await response.Content.ReadAsStringAsync();
 
                 if (!response.IsSuccessStatusCode)
