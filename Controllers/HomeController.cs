@@ -43,12 +43,12 @@ namespace Website.Controllers
         }
 
         [HttpPost]
-        public IActionResult Chat([FromBody] ChatRequest request)
+        public async Task<IActionResult> Chat([FromBody] ChatRequest request)
         {
             if (string.IsNullOrWhiteSpace(request?.Message))
                 return Json(new { reply = "Please type a message." });
 
-            var reply = _chatbot.GetResponse(request.Message, request.History ?? new());
+            var reply = await _chatbot.GetResponseAsync(request.Message, request.History ?? new());
             return Json(new { reply });
         }
 
