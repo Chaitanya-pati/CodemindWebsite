@@ -2111,7 +2111,7 @@
             notif.style.display = 'none';
             win.classList.toggle('chat-open');
             if (win.classList.contains('chat-open') && msgs.children.length === 0) {
-                sendToBot('hello', true /* skipHistory */);
+                appendMessage('bot', "Hey! 👋 Good to see you here.\n\nI'm the CodeMind assistant — I help businesses figure out what software they actually need and how it'll help them grow.\n\nWhat kind of business do you run? Just tell me and I'll take it from there.");
             }
         });
         close.addEventListener('click', () => win.classList.remove('chat-open'));
