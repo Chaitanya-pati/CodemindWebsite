@@ -7,39 +7,47 @@
   <!-- Homepage -->
   <url>
     <loc>https://codemindsoftware.com/</loc>
-    <lastmod>2026-04-02</lastmod>
-    <changefreq>monthly</changefreq>
+    <lastmod>2026-06-20</lastmod>
+    <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
 
-  <!-- Services section anchors -->
+  <!-- Services section -->
   <url>
     <loc>https://codemindsoftware.com/#services</loc>
-    <lastmod>2026-04-02</lastmod>
+    <lastmod>2026-06-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
 
-  <!-- Industries section anchor -->
+  <!-- Industries section -->
   <url>
     <loc>https://codemindsoftware.com/#industries</loc>
-    <lastmod>2026-04-02</lastmod>
+    <lastmod>2026-06-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
 
-  <!-- Testimonials section anchor -->
+  <!-- FAQ section -->
+  <url>
+    <loc>https://codemindsoftware.com/#faq</loc>
+    <lastmod>2026-06-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <!-- Testimonials section -->
   <url>
     <loc>https://codemindsoftware.com/#testimonials</loc>
-    <lastmod>2026-04-02</lastmod>
+    <lastmod>2026-06-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
 
-  <!-- Contact section anchor -->
+  <!-- Contact section -->
   <url>
     <loc>https://codemindsoftware.com/#contact</loc>
-    <lastmod>2026-04-02</lastmod>
+    <lastmod>2026-06-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>

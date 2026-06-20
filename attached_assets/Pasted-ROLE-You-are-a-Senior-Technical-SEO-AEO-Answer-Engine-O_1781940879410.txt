@@ -1,0 +1,297 @@
+ROLE:
+You are a Senior Technical SEO, AEO (Answer Engine Optimization), GEO (Generative Engine Optimization), and Google Search Architect.
+
+IMPORTANT REQUIREMENTS:
+
+1. Do NOT change any existing website design.
+2. Do NOT modify CSS, spacing, alignment, responsiveness, typography, colors, animations, layouts, sections, cards, icons, images, or UI structure.
+3. Do NOT affect any visual appearance.
+4. Only perform SEO, AEO, GEO, Schema, Content Structure, Performance, Accessibility, and Search Engine optimization improvements.
+5. Maintain 100% backward compatibility.
+
+WEBSITE:
+https://codemindsoftware.com
+
+CURRENT STATUS:
+The website already contains:
+
+* Meta tags
+* Open Graph tags
+* Twitter Cards
+* Organization Schema
+* Local Business Schema
+* Professional Service Schema
+* Reviews Schema
+* Sitemap.xml
+* Robots.txt
+* Canonical URL
+* Performance optimizations
+
+OBJECTIVE:
+Transform the website into a highly optimized SEO + AEO + GEO website capable of ranking for:
+
+Primary Keywords:
+
+* Software Development Company India
+* Custom Software Development Company
+* ERP Software Development
+* Android App Development Company
+* Web Application Development Company
+* IoT Software Development Company
+* Manufacturing Software Development
+* Hospital Management Software
+* Inventory Management Software
+* POS Software Development
+* CRM Development Company
+
+Local Keywords:
+
+* Software Company in Bidar
+* Software Company in Karnataka
+* ERP Company in Karnataka
+* Android App Developer in Karnataka
+* Web Development Company in Karnataka
+* Custom Software Company Near Me
+
+AEO Keywords:
+
+* Which company develops custom software?
+* Best ERP software development company
+* How much does software development cost?
+* Which company develops IoT solutions?
+* Who builds manufacturing management software?
+* Best software company for small businesses?
+
+TASKS TO IMPLEMENT:
+
+PHASE 1 - ADVANCED SCHEMA
+
+Add:
+
+1. FAQPage Schema
+2. BreadcrumbList Schema
+3. Service Schema
+4. ContactPage Schema
+5. WebPage Schema
+6. SiteNavigationElement Schema
+7. SoftwareApplication Schema where applicable
+8. SearchAction Schema
+9. OfferCatalog Schema
+10. Review Schema enhancements
+
+Ensure schema validation passes in Google Rich Results Test.
+
+---
+
+PHASE 2 - AEO OPTIMIZATION
+
+Create hidden semantic content blocks using proper HTML structure.
+
+Generate:
+
+* 50 Frequently Asked Questions
+* Detailed answers
+* Service explanations
+* Cost-related answers
+* Industry-specific answers
+
+Questions should target:
+
+* Google AI Overview
+* ChatGPT Search
+* Gemini
+* Perplexity
+* Bing Copilot
+
+Answers must be concise, factual, and structured.
+
+---
+
+PHASE 3 - GEO (GENERATIVE ENGINE OPTIMIZATION)
+
+Create semantic entities for:
+
+Company:
+CodeMind Software Solutions
+
+Services:
+
+* Android Development
+* Web Development
+* ERP Development
+* IoT Solutions
+* Custom Software
+
+Industries:
+
+* Manufacturing
+* Flour Milling
+* Healthcare
+* Retail
+* Education
+* Logistics
+
+Establish clear relationships between:
+Company → Services → Industries → Solutions
+
+Use schema and semantic HTML.
+
+---
+
+PHASE 4 - CONTENT DEPTH
+
+Without changing design:
+
+Create SEO-rich sections for:
+
+* Why Choose CodeMind
+* Industries Served
+* Software Development Process
+* Technologies Used
+* ERP Development Services
+* Android Development Services
+* IoT Development Services
+* Custom Business Software
+
+Each section:
+800-1500 words
+Proper heading hierarchy
+Keyword clusters
+Natural language
+
+---
+
+PHASE 5 - INTERNAL LINKING
+
+Create strategic internal links:
+
+Services ↔ Industries
+Industries ↔ Contact
+FAQs ↔ Services
+Testimonials ↔ Services
+
+Implement semantic anchor text.
+
+---
+
+PHASE 6 - LOCAL SEO
+
+Optimize for:
+
+Bidar
+Aurad
+Karnataka
+India
+
+Add:
+
+* Geo meta tags
+* LocalBusiness enhancements
+* Service area schema
+* Location keywords
+* NAP consistency
+
+---
+
+PHASE 7 - AI CRAWLER OPTIMIZATION
+
+Ensure compatibility with:
+
+Google AI Overview
+ChatGPT Search
+Perplexity
+Gemini
+Claude
+
+Create:
+
+* Entity-rich content
+* Question-answer structures
+* Fact-based service descriptions
+* Semantic HTML
+
+---
+
+PHASE 8 - CORE WEB VITALS
+
+Improve:
+
+* LCP
+* CLS
+* INP
+
+Without changing design.
+
+Add:
+
+* Lazy loading
+* Resource hints
+* Image optimization
+* Script defer
+* Font optimization
+
+---
+
+PHASE 9 - ACCESSIBILITY SEO
+
+Improve:
+
+* ARIA labels
+* Semantic headings
+* Alt text
+* Landmark roles
+* Accessibility score
+
+Target Lighthouse:
+95+
+
+---
+
+PHASE 10 - CONVERSION SEO
+
+Create:
+
+* Service CTA optimization
+* Contact optimization
+* Trust signals
+* Industry trust badges
+* Structured testimonials
+
+Do not alter visual design.
+
+---
+
+PHASE 11 - TECHNICAL SEO
+
+Audit and fix:
+
+* Missing H1/H2 hierarchy
+* Duplicate titles
+* Missing alt tags
+* Canonical issues
+* Sitemap issues
+* Schema warnings
+* Crawlability issues
+
+---
+
+PHASE 12 - REPORTING
+
+Generate a final report containing:
+
+1. Changes made
+2. Files modified
+3. Schema added
+4. SEO score estimate
+5. AEO score estimate
+6. GEO score estimate
+7. Ranking opportunities
+8. Recommended backlink strategy
+9. Content opportunities
+10. Local SEO opportunities
+
+IMPORTANT:
+Do not modify UI or styling.
+Do not break existing functionality.
+Do not change layouts.
+Only enhance SEO, AEO, GEO, accessibility, crawlability, and search visibility.
