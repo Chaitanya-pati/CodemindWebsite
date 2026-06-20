@@ -46,7 +46,8 @@ namespace Website.Services
             - **Hours**: Mon–Sat, 9 AM – 6 PM IST
 
             ## PRICING (mention if asked)
-            - Android Apps: from ₹40,000 | Web Portals: from ₹15,000 | ERP/Desktop: from ₹25,000 | IoT: from ₹60,000
+            - Android Apps: starting from ₹50,000 | Web Portals: starting from ₹15,000 | Custom Software: starting from ₹50,000 | IoT: starting from ₹60,000
+            - These are starting prices only — final cost depends on features and complexity
             - All fixed-price, 50% upfront, balance on delivery
 
             ---
