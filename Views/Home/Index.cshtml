@@ -1413,6 +1413,110 @@
             stroke: #10b981;
         }
 
+        .email-capture-backdrop {
+            position: fixed;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(3, 7, 18, 0.78);
+            backdrop-filter: blur(6px);
+            z-index: 3000;
+        }
+
+        .email-capture-backdrop.is-visible { display: flex; }
+
+        .email-capture-modal {
+            position: relative;
+            width: min(100%, 470px);
+            padding: 34px;
+            border: 1px solid rgba(234, 181, 67, 0.3);
+            border-radius: 20px;
+            background: linear-gradient(145deg, #1e293b, #0f172a);
+            box-shadow: 0 30px 90px rgba(0, 0, 0, 0.55);
+        }
+
+        .email-capture-modal h2 {
+            margin: 0 40px 10px 0;
+            color: var(--text-primary);
+            font-family: 'Syne', sans-serif;
+            font-size: 1.45rem;
+        }
+
+        .email-capture-modal p {
+            color: var(--text-secondary);
+            line-height: 1.6;
+            margin-bottom: 22px;
+        }
+
+        .email-capture-form { display: flex; flex-direction: column; gap: 14px; }
+
+        .email-capture-form input[type="email"] {
+            width: 100%;
+            padding: 13px 15px;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 10px;
+            background: #0b121f;
+            color: var(--text-primary);
+        }
+
+        .email-capture-form input[type="email"]:focus {
+            outline: none;
+            border-color: var(--primary-gold);
+            box-shadow: 0 0 0 3px rgba(234, 181, 67, 0.12);
+        }
+
+        .email-consent {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            color: var(--text-secondary);
+            font-size: 0.82rem;
+            line-height: 1.45;
+        }
+
+        .email-consent input {
+            accent-color: var(--primary-gold);
+            flex: 0 0 auto;
+            margin-top: 3px;
+        }
+
+        .email-consent a { color: var(--primary-gold); }
+
+        .email-capture-submit {
+            padding: 13px 20px;
+            border: 0;
+            border-radius: 10px;
+            background: linear-gradient(135deg, var(--primary-gold), var(--primary-gold-dark));
+            color: var(--bg-dark);
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .email-capture-submit:disabled { cursor: not-allowed; opacity: 0.65; }
+
+        .email-capture-close {
+            position: absolute;
+            top: 14px;
+            right: 16px;
+            padding: 5px;
+            border: 0;
+            background: transparent;
+            color: var(--text-secondary);
+            font-size: 1.5rem;
+            line-height: 1;
+            cursor: pointer;
+        }
+
+        .email-capture-status { min-height: 1.2em; margin: 0; font-size: 0.85rem; }
+        .email-capture-status.error { color: #fca5a5; }
+        .email-capture-status.success { color: #6ee7b7; }
+
+        @@media screen and (max-width: 480px) {
+            .email-capture-modal { padding: 28px 22px; }
+        }
+
         /* Error variant */
         .custom-toast.toast-error::before {
             background: linear-gradient(90deg, #ef4444, #dc2626);
@@ -1530,7 +1634,7 @@
 
                     <div class="hero-cta">
                         <a href="#services" style="text-decoration:none" class="btn-primary-gold">Explore Services</a>
-                        <a href="#contact" style="text-decoration:none" class="btn-outline">Get in Touch</a>
+                        <a href="#contact" style="text-decoration:none" class="btn-outline" data-email-capture>Get in Touch</a>
                     </div>
                 </div>
 
@@ -2082,7 +2186,7 @@
             <!-- CTA inside FAQ -->
             <div style="text-align:center;padding:30px;background:linear-gradient(135deg,rgba(234,181,67,0.08),rgba(234,181,67,0.03));border:1px solid rgba(234,181,67,0.15);border-radius:16px;">
                 <p style="color:var(--text-secondary);margin-bottom:16px;font-size:0.95rem;">Have more questions? Our team is available Mon–Sat, 9 AM–6 PM IST.</p>
-                <a href="#contact" style="display:inline-block;padding:12px 28px;background:linear-gradient(135deg,var(--primary-gold),var(--primary-gold-dark));color:#0B121F;border-radius:10px;font-weight:600;font-size:0.9rem;text-decoration:none;">Ask Us Anything</a>
+                <a href="#contact" data-email-capture style="display:inline-block;padding:12px 28px;background:linear-gradient(135deg,var(--primary-gold),var(--primary-gold-dark));color:#0B121F;border-radius:10px;font-weight:600;font-size:0.9rem;text-decoration:none;">Ask Us Anything</a>
                 &nbsp;&nbsp;
                 <a href="https://wa.me/918746084638" target="_blank" rel="noopener" style="display:inline-block;padding:12px 28px;background:rgba(37,211,102,0.1);border:1px solid rgba(37,211,102,0.3);color:#25D366;border-radius:10px;font-weight:600;font-size:0.9rem;text-decoration:none;">WhatsApp Us</a>
             </div>
@@ -2171,8 +2275,95 @@
         </div>
     </div>
 
+    <div id="emailCaptureBackdrop" class="email-capture-backdrop" role="presentation">
+        <section class="email-capture-modal" role="dialog" aria-modal="true" aria-labelledby="emailCaptureTitle">
+            <button type="button" id="emailCaptureClose" class="email-capture-close" aria-label="Close email signup">&times;</button>
+            <h2 id="emailCaptureTitle">Stay connected with CodeMind</h2>
+            <p>Get occasional software insights, new solution updates, and useful business technology tips. No spam, and you can unsubscribe anytime.</p>
+            <form id="emailCaptureForm" class="email-capture-form">
+                <label for="leadEmail" class="visually-hidden">Email address</label>
+                <input id="leadEmail" name="email" type="email" autocomplete="email" placeholder="Your email address" required />
+                <label class="email-consent">
+                    <input id="leadConsent" name="consent" type="checkbox" required />
+                    <span>I agree to receive occasional updates from CodeMind. I have read the <a href="/Home/Privacy" target="_blank" rel="noopener">Privacy Policy</a>.</span>
+                </label>
+                <button type="submit" class="email-capture-submit">Keep me updated</button>
+                <p id="emailCaptureStatus" class="email-capture-status" role="status" aria-live="polite"></p>
+            </form>
+        </section>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" defer></script>
     <script>
+        (() => {
+            const backdrop = document.getElementById('emailCaptureBackdrop');
+            const modal = backdrop.querySelector('.email-capture-modal');
+            const closeButton = document.getElementById('emailCaptureClose');
+            const form = document.getElementById('emailCaptureForm');
+            const emailInput = document.getElementById('leadEmail');
+            const consentInput = document.getElementById('leadConsent');
+            const status = document.getElementById('emailCaptureStatus');
+            let lastTrigger = null;
+
+            function openEmailCapture(event) {
+                if (sessionStorage.getItem('emailCaptureCompleted') === 'true') return;
+                event.preventDefault();
+                lastTrigger = event.currentTarget;
+                backdrop.classList.add('is-visible');
+                emailInput.focus();
+            }
+
+            function closeEmailCapture() {
+                backdrop.classList.remove('is-visible');
+                status.textContent = '';
+                status.className = 'email-capture-status';
+            }
+
+            document.querySelectorAll('[data-email-capture], a[href="#contact"]').forEach(link => {
+                link.addEventListener('click', openEmailCapture);
+            });
+            closeButton.addEventListener('click', closeEmailCapture);
+            backdrop.addEventListener('click', event => {
+                if (event.target === backdrop) closeEmailCapture();
+            });
+            document.addEventListener('keydown', event => {
+                if (event.key === 'Escape' && backdrop.classList.contains('is-visible')) closeEmailCapture();
+            });
+
+            form.addEventListener('submit', async event => {
+                event.preventDefault();
+                status.textContent = '';
+                status.className = 'email-capture-status';
+                const submitButton = form.querySelector('button[type="submit"]');
+                submitButton.disabled = true;
+
+                try {
+                    const response = await fetch('/Home/EmailLead', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                        body: JSON.stringify({ Email: emailInput.value, Consent: consentInput.checked })
+                    });
+                    if (!response.ok) throw new Error('Unable to save email');
+
+                    sessionStorage.setItem('emailCaptureCompleted', 'true');
+                    status.textContent = 'Thanks — you are on the list.';
+                    status.className = 'email-capture-status success';
+                    form.reset();
+                    setTimeout(() => {
+                        closeEmailCapture();
+                        if (lastTrigger?.getAttribute('href')) {
+                            window.location.hash = lastTrigger.getAttribute('href').replace('#', '');
+                        }
+                    }, 900);
+                } catch (_) {
+                    status.textContent = 'We could not save your email. Please try again.';
+                    status.className = 'email-capture-status error';
+                } finally {
+                    submitButton.disabled = false;
+                }
+            });
+        })();
+
         window.addEventListener('load', () => {
             // Letter drop animation for hero titles
             document.querySelectorAll('.animate-title').forEach((el, elIndex) => {

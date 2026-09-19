@@ -11,6 +11,7 @@ namespace Website.Controllers
     {
         private readonly ILogger<HomeController> _logger;
         private readonly string _contactDataPath;
+        private readonly string _emailLeadDataPath;
         private readonly ChatbotService _chatbot;
 
         public HomeController(ILogger<HomeController> logger, ChatbotService chatbot)
@@ -18,6 +19,7 @@ namespace Website.Controllers
             _logger = logger;
             _chatbot = chatbot;
             _contactDataPath = Path.Combine("wwwroot", "contacts.json");
+            _emailLeadDataPath = Path.Combine(AppContext.BaseDirectory, "App_Data", "email-leads.json");
         }
 
         public IActionResult Index() => View();
@@ -40,6 +42,41 @@ namespace Website.Controllers
                 return Json(new { success = true });
             }
             return BadRequest(ModelState);
+        }
+
+        [HttpPost]
+        public IActionResult EmailLead([FromBody] EmailLeadModel? model)
+        {
+            if (model is null || !ModelState.IsValid)
+                return BadRequest(ModelState);
+
+            var email = model.Email.Trim().ToLowerInvariant();
+            var leads = new List<EmailLeadModel>();
+
+            if (System.IO.File.Exists(_emailLeadDataPath))
+            {
+                var json = System.IO.File.ReadAllText(_emailLeadDataPath);
+                if (!string.IsNullOrWhiteSpace(json))
+                    leads = JsonSerializer.Deserialize<List<EmailLeadModel>>(json) ?? new();
+            }
+
+            if (!leads.Any(lead => string.Equals(lead.Email, email, StringComparison.OrdinalIgnoreCase)))
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(_emailLeadDataPath)!);
+                leads.Add(new EmailLeadModel
+                {
+                    Email = email,
+                    Consent = true,
+                    CapturedAtUtc = DateTimeOffset.UtcNow,
+                    Source = "cta-click",
+                    ConsentVersion = "2026-09-19"
+                });
+
+                var updatedJson = JsonSerializer.Serialize(leads, new JsonSerializerOptions { WriteIndented = true });
+                System.IO.File.WriteAllText(_emailLeadDataPath, updatedJson, Encoding.UTF8);
+            }
+
+            return Json(new { success = true });
         }
 
         [HttpPost]
