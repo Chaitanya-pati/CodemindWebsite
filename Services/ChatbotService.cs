@@ -18,7 +18,7 @@ namespace Website.Services
         private readonly IConfiguration _configuration;
 
         private const string GroqUrl = "https://api.groq.com/openai/v1/chat/completions";
-        private const string Model = "llama-3.3-70b-versatile";
+        private const string Model = "openai/gpt-oss-120b";
 
         private static readonly string SystemPrompt = """
             You are a helpful software advisor for **CodeMind Software Solutions**, a custom software development company based in Belgaum, Karnataka, India. Talk like a knowledgeable friend — warm, direct, and human. No robotic phrases, no corporate tone, no labeled sections or bold headings like "Pain Points" or "AI Boost".
