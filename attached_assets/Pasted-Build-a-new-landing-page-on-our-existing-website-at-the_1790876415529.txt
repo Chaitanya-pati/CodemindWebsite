@@ -1,0 +1,101 @@
+Build a new landing page on our existing website at the route /logistics-software (also reachable at /logistics). Do NOT modify existing pages, global styles, or navigation. Reuse our existing tech stack, fonts, brand colors and logo (CodeMind Software Solutions). If the site has a header/footer, use a simplified version on this page (logo + one CTA button only) so paid-ad visitors are not distracted.
+
+GOAL
+This is a paid-ad landing page for our custom logistics software service, aimed at freight forwarders, 3PL companies and cold-chain operators. A visitor should quickly feel "this solves my problem" and then submit the contact form or message us on WhatsApp.
+
+DESIGN
+Modern, clean, premium B2B look. Dark navy hero, white/light-gray sections, one strong accent color (teal or electric blue) for CTAs. Large bold typography, generous spacing, subtle scroll animations (fade/slide-up), mobile-first, fully responsive, fast loading. Use SVG icons (lucide or react-icons), not emoji. Use CSS/SVG only, no heavy images.
+
+IMPORTANT RULE: NO PUBLIC DEMO
+Do not add any demo link, live demo, "Try it now", sandbox, demo video, or calendar/booking link (Calendly, Cal.com, etc.) anywhere. A demo is only given after the visitor contacts us via the form, WhatsApp or email. Every CTA goes to the contact form (#contact) or WhatsApp.
+
+STICKY CTAs
+- Top bar: logo + button "Request a Demo" (scrolls to #contact).
+- Mobile sticky bottom bar: "Request a Demo" + WhatsApp button (placeholder number +91XXXXXXXXXX, I will replace it).
+
+SECTIONS (in this order)
+
+1. HERO (H1)
+- Headline: "YOUR LOGISTICS OPERATION. FINALLY, UNDER ONE ROOF."
+- Subheadline: "Stop managing shipments across spreadsheets, emails and disconnected systems."
+- Supporting line: "One powerful platform for freight tracking, quotations, documentation, delivery management and cold-chain visibility."
+- Primary button: "Request a Custom Demo →" (scrolls to #contact)
+- Small line under it: "Built around your workflow. Not someone else's."
+- Right side (desktop) / below (mobile): a compact version of the dashboard mockup from section 4.
+
+2. PROBLEM
+Title: "TOO MANY TOOLS. TOO MUCH MANUAL WORK."
+Intro: "Your team shouldn't have to:"
+Five cards with red X icons:
+- Search multiple systems for shipment updates
+- Create the same documents again and again
+- Prepare freight quotes manually
+- Answer "Where is my shipment?" all day
+- Monitor cold-chain shipments manually
+Closing line: "We built a better way."
+
+3. FEATURES
+Title: "ONE PLATFORM. YOUR ENTIRE OPERATION."
+Six cards (icon, title, one line), with a hover lift effect:
+- Shipment Tracking: Know where every shipment stands.
+- Smart Documentation: Reduce repetitive document preparation.
+- Freight Quotes: Create and manage quotations faster.
+- Route & Delivery: Keep pickups and deliveries organized.
+- Cold-Chain Monitoring: Track temperature and identify exceptions.
+- Customer Portal: Let customers track shipments themselves.
+
+4. DASHBOARD VISUAL (the "wow" section)
+Title: "SEE YOUR OPERATION DIFFERENTLY."
+Subtitle: "One dashboard. Everything that matters."
+Build a realistic dashboard mockup in code (not an image) inside a browser-window frame. It must be purely visual and non-interactive: no links, no clickable elements, no hover-to-explore.
+- Stat cards with count-up animation on scroll: 248 Active Shipments, 126 In Transit, 37 Deliveries Today, 4 Temperature Alerts (highlight this one in amber/red).
+- Shipment detail card: "SHIPMENT #FR-2841", route "Dubai → London", green "IN TRANSIT" badge, Location: Jebel Ali Port, ETA: 02 Oct, Temperature: 4.2°C ✓ (green), Documents: 8 ✓, plus an animated route line with a moving dot between Dubai and London.
+- Small caption: "Sample dashboard shown for illustration. Your platform is built around your data."
+- Caption: "From booking to delivery — every important detail in one place."
+- Below it: "Want to see it in action? Contact us and we'll walk you through a demo built around your operation." with a button "Request a Demo →" that scrolls to #contact.
+
+5. BEFORE / AFTER
+Title: "LESS CHASING. MORE CONTROL."
+Two columns with an arrow between them:
+- BEFORE (muted gray, red accents): Spreadsheets, Emails, Manual tracking, Repeated data entry, Customer calls
+- WITH OUR PLATFORM (highlighted, teal/green accents): Centralized data, Automated workflows, Live visibility, Faster operations, Better customer experience
+
+6. DIFFERENTIATOR
+Large centered statement: "YOUR BUSINESS IS UNIQUE. YOUR SOFTWARE SHOULD BE TOO."
+Text: "We don't give you another generic logistics tool. We build the platform around your processes, your team and your customers."
+Add one line: "Every demo is built around your workflow."
+
+7. FINAL CTA + CONTACT FORM (id="contact")
+Title: "READY TO MODERNIZE YOUR LOGISTICS OPERATION?"
+Subtitle: "Tell us how your logistics operation works. We'll show you how software can make it simpler."
+Fields:
+- Full Name*
+- Work Email*
+- Phone/WhatsApp*
+- Company Name*
+- Company Type* (dropdown: Freight Forwarder, 3PL, Cold-Chain, Other)
+- I'm interested in* (dropdown: A personalized demo, A custom quote, Just exploring)
+- What's your biggest operational challenge? (textarea, optional)
+Submit button: "Request My Demo →"
+Under the button: "No obligation. We'll reply within 24 hours to schedule your personalized demo."
+Beside the form (desktop) or above it (mobile): a WhatsApp button and an email link as alternate contact options.
+Footer line: "Custom Logistics Software | Freight Forwarders | 3PL | Cold-Chain"
+
+FORM BEHAVIOR
+- Validate on client and server, with friendly inline errors and a success message: "Thanks! We'll contact you within 24 hours to arrange your demo."
+- Save every submission to the database with these columns: id, created_at, full_name, email, phone, company_name, company_type, interest, challenge, utm_source, utm_medium, utm_campaign, page_url.
+- Send a notification email to our sales inbox with all fields including the interest (use our existing email setup if there is one; otherwise just store in the DB and tell me how to connect email).
+- Add a honeypot field and basic rate limiting against spam.
+- Capture utm_source, utm_medium, utm_campaign and the page URL on page load and submit them with the form.
+
+TRACKING & SEO
+- Add placeholders for Google Analytics (GA4) and Meta Pixel.
+- Fire a conversion event named "demo_request" on successful form submit, and a "whatsapp_click" event on WhatsApp button clicks.
+- Page title: "Custom Logistics Software for Freight Forwarders, 3PL & Cold-Chain | CodeMind"
+- Add a proper meta description, Open Graph tags and a favicon. Keep the page indexable.
+
+QUALITY
+- Lighthouse performance 90+, lazy-load below-the-fold content.
+- Accessible: one H1, correct heading order, good contrast, visible focus states, aria labels.
+- Test at 375px mobile, tablet and desktop before finishing.
+- When done, tell me the final URL, the files you created or changed, and where submissions are stored.

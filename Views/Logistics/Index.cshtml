@@ -1,0 +1,322 @@
+@{
+    Layout = null;
+    var whatsAppNumber = System.Text.RegularExpressions.Regex.Replace(
+        ViewData["WhatsAppNumber"]?.ToString() ?? "91XXXXXXXXXX", @"[^\d]", "");
+    var contactEmail = ViewData["ContactEmail"]?.ToString() ?? "contact@codemindsoftware.com";
+    var ga4Id = ViewData["Ga4MeasurementId"]?.ToString() ?? "";
+    var metaPixelId = ViewData["MetaPixelId"]?.ToString() ?? "";
+    var canonicalUrl = $"{Context.Request.Scheme}://{Context.Request.Host}/logistics-software";
+    var socialImageUrl = $"{Context.Request.Scheme}://{Context.Request.Host}/Image/CompanyLogo.png";
+}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Custom Logistics Software for Freight Forwarders, 3PL &amp; Cold-Chain | CodeMind</title>
+    <meta name="description" content="Bring freight tracking, quotes, documents, delivery management and cold-chain visibility together in custom logistics software built around your operation.">
+    <meta name="author" content="CodeMind Software Solutions">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="@canonicalUrl">
+    <link rel="icon" type="image/png" href="/Image/CodemindProfileImg.png">
+    <link rel="apple-touch-icon" href="/Image/CodemindProfileImg.png">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Custom Logistics Software for Freight Forwarders, 3PL &amp; Cold-Chain | CodeMind">
+    <meta property="og:description" content="One custom platform for shipments, quotations, documents, deliveries and cold-chain visibility.">
+    <meta property="og:url" content="@canonicalUrl">
+    <meta property="og:site_name" content="CodeMind Software Solutions">
+    <meta property="og:image" content="@socialImageUrl">
+    <meta property="og:image:alt" content="CodeMind Software Solutions">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="theme-color" content="#091421">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Syne:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/logistics-landing.css" asp-append-version="true">
+</head>
+<body class="lp-page" data-ga4-id="@ga4Id" data-meta-pixel-id="@metaPixelId">
+    <a class="lp-skip-link" href="#main">Skip to content</a>
+    <header class="lp-header">
+        <div class="lp-header-inner">
+            <img class="lp-logo" src="/Image/CompanyLogo.png" alt="CodeMind Software Solutions" width="156" height="60">
+            <a class="lp-button lp-button--small" href="#contact">Request a Demo <span aria-hidden="true">↗</span></a>
+        </div>
+    </header>
+
+    <main id="main">
+        <section class="lp-hero" aria-labelledby="hero-title">
+            <div class="lp-hero-grid lp-container">
+                <div class="lp-hero-copy">
+                    <p class="lp-eyebrow"><span class="lp-eyebrow-dot"></span> CUSTOM LOGISTICS SOFTWARE</p>
+                    <h1 id="hero-title">Your logistics operation. <span>Finally, under one roof.</span></h1>
+                    <p class="lp-hero-lead">Stop managing shipments across spreadsheets, emails and disconnected systems.</p>
+                    <p class="lp-hero-support">One powerful platform for freight tracking, quotations, documentation, delivery management and cold-chain visibility.</p>
+                    <a class="lp-button lp-button--hero" href="#contact">Request a Custom Demo <span aria-hidden="true">→</span></a>
+                    <p class="lp-hero-note"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10 4 4 8-8"/></svg> Built around your workflow. Not someone else's.</p>
+                    <div class="lp-hero-proof">
+                        <span class="lp-proof-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5z"/><path d="m4.5 7.8 7.5 4.3 7.5-4.3M12 12v8.5"/></svg></span>
+                        <span>For freight forwarders, 3PL teams<br>and cold-chain operators</span>
+                    </div>
+                </div>
+
+                <div class="lp-hero-visual" aria-label="Illustrative logistics dashboard">
+                    <div class="lp-hero-glow"></div>
+                    <div class="lp-mini-window">
+                        <div class="lp-mini-topbar">
+                            <div class="lp-window-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+                            <span>OPERATIONS OVERVIEW</span>
+                            <span class="lp-mini-live"><i></i> LIVE</span>
+                        </div>
+                        <div class="lp-mini-body">
+                            <div class="lp-mini-heading">
+                                <div><span class="lp-mini-overline">@DateTime.Now.ToString("dddd, MMMM d", System.Globalization.CultureInfo.InvariantCulture).ToUpperInvariant()</span><strong>Your operations</strong></div>
+                                <span class="lp-mini-avatar" aria-hidden="true">CM</span>
+                            </div>
+                            <div class="lp-mini-stats">
+                                <div><span class="lp-mini-label">ACTIVE SHIPMENTS</span><strong>248</strong><span class="lp-mini-change">↗ 12% this week</span></div>
+                                <div><span class="lp-mini-label">IN TRANSIT</span><strong>126</strong><span class="lp-mini-status"><i></i> On the move</span></div>
+                            </div>
+                            <div class="lp-mini-route-card">
+                                <div class="lp-mini-route-head"><span>SHIPMENT #FR-2841</span><span class="lp-status-pill"><i></i> IN TRANSIT</span></div>
+                                <div class="lp-mini-map" aria-hidden="true">
+                                    <div class="lp-mini-map-grid"></div>
+                                    <svg viewBox="0 0 400 130" preserveAspectRatio="none"><path class="lp-map-track" d="M22 103 C95 94 113 68 180 78 S285 45 378 26"/><path class="lp-map-track-base" d="M22 103 C95 94 113 68 180 78 S285 45 378 26"/></svg>
+                                    <span class="lp-map-pin lp-map-pin--start"></span><span class="lp-map-pin lp-map-pin--end"></span><span class="lp-map-traveller"></span>
+                                    <span class="lp-map-city lp-map-city--start">DUBAI</span><span class="lp-map-city lp-map-city--end">LONDON</span>
+                                </div>
+                                <div class="lp-mini-route-foot"><span>Jebel Ali Port</span><span>ETA&nbsp; 02 Oct</span></div>
+                            </div>
+                            <div class="lp-mini-bottom"><span><i class="lp-mini-temperature"></i> Temperature in range</span><span>4.2°C <b><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 8.5 3.2 3.2L13 5"/></svg></b></span></div>
+                        </div>
+                        <div class="lp-floating-chip"><span class="lp-chip-icon" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M4 13 13.5 3.5M6 3.5h7.5V11"/></svg></span><span><strong>Every shipment.</strong><small>One clear view.</small></span></div>
+                    </div>
+                </div>
+            </div>
+            <div class="lp-hero-bottom lp-container"><span>BUILT FOR THE WAY LOGISTICS ACTUALLY WORKS</span><span class="lp-hero-bottom-line"></span><span>FREIGHT&nbsp; · &nbsp;3PL&nbsp; · &nbsp;COLD-CHAIN</span></div>
+        </section>
+
+        <section class="lp-section lp-problem" aria-labelledby="problem-title">
+            <div class="lp-container">
+                <div class="lp-section-heading lp-centered">
+                    <p class="lp-eyebrow lp-eyebrow--light">THE DAY-TO-DAY REALITY</p>
+                    <h2 id="problem-title">Too many tools.<br><span>Too much manual work.</span></h2>
+                    <p>Your team shouldn't have to:</p>
+                </div>
+                <div class="lp-problem-grid">
+                    <article class="lp-problem-card lp-reveal"><span class="lp-x-icon" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="m5 5 10 10M15 5 5 15"/></svg></span><p>Search multiple systems for shipment updates</p></article>
+                    <article class="lp-problem-card lp-reveal"><span class="lp-x-icon" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="m5 5 10 10M15 5 5 15"/></svg></span><p>Create the same documents again and again</p></article>
+                    <article class="lp-problem-card lp-reveal"><span class="lp-x-icon" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="m5 5 10 10M15 5 5 15"/></svg></span><p>Prepare freight quotes manually</p></article>
+                    <article class="lp-problem-card lp-reveal"><span class="lp-x-icon" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="m5 5 10 10M15 5 5 15"/></svg></span><p>Answer “Where is my shipment?” all day</p></article>
+                    <article class="lp-problem-card lp-reveal"><span class="lp-x-icon" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="m5 5 10 10M15 5 5 15"/></svg></span><p>Monitor cold-chain shipments manually</p></article>
+                </div>
+                <p class="lp-problem-close">We built a better way.</p>
+            </div>
+        </section>
+
+        <section class="lp-section lp-features" aria-labelledby="features-title">
+            <div class="lp-container">
+                <div class="lp-section-heading lp-centered">
+                    <p class="lp-eyebrow lp-eyebrow--light">ONE CONNECTED WORKFLOW</p>
+                    <h2 id="features-title">One platform. <span>Your entire operation.</span></h2>
+                    <p>Designed around how your team moves freight, serves customers and gets work done.</p>
+                </div>
+                <div class="lp-feature-grid">
+                    <article class="lp-feature-card lp-reveal">
+                        <span class="lp-feature-icon lp-icon-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5 12 3l9 3.5v11L12 21l-9-3.5z"/><path d="M3.5 6.8 12 10l8.5-3.2M12 10v10.5M7.5 4.7l9 3.5"/></svg></span>
+                        <h3>Shipment Tracking</h3><p>Know where every shipment stands.</p><span class="lp-feature-arrow" aria-hidden="true">↗</span>
+                    </article>
+                    <article class="lp-feature-card lp-reveal">
+                        <span class="lp-feature-icon lp-icon-violet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l5 5V20a1 1 0 0 1-1 1H7a2 2 0 0 1-2-2V5.5a2 2 0 0 1 2-2Z"/><path d="M14 3.5v5h5M8.5 13h7M8.5 16.5h7"/></svg></span>
+                        <h3>Smart Documentation</h3><p>Reduce repetitive document preparation.</p><span class="lp-feature-arrow" aria-hidden="true">↗</span>
+                    </article>
+                    <article class="lp-feature-card lp-reveal">
+                        <span class="lp-feature-icon lp-icon-teal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M16.5 7.5c0-2-1.7-3.5-4.5-3.5s-4.5 1.4-4.5 3.5S9.2 11 12 12s4.5 2 4.5 4.5S14.8 20 12 20s-4.5-1.5-4.5-3.5"/></svg></span>
+                        <h3>Freight Quotes</h3><p>Create and manage quotations faster.</p><span class="lp-feature-arrow" aria-hidden="true">↗</span>
+                    </article>
+                    <article class="lp-feature-card lp-reveal">
+                        <span class="lp-feature-icon lp-icon-orange"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17h11V6H3zM14 10h4l3 3v4h-7z"/><circle cx="7.5" cy="18" r="2"/><circle cx="17.5" cy="18" r="2"/></svg></span>
+                        <h3>Route &amp; Delivery</h3><p>Keep pickups and deliveries organized.</p><span class="lp-feature-arrow" aria-hidden="true">↗</span>
+                    </article>
+                    <article class="lp-feature-card lp-reveal">
+                        <span class="lp-feature-icon lp-icon-cyan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M5.6 6.7l12.8 10.6M18.4 6.7 5.6 17.3M9 4.7 12 7l3-2.3M9 19.3 12 17l3 2.3M4.8 10 8 12l-3.2 2M19.2 10 16 12l3.2 2"/></svg></span>
+                        <h3>Cold-Chain Monitoring</h3><p>Track temperature and identify exceptions.</p><span class="lp-feature-arrow" aria-hidden="true">↗</span>
+                    </article>
+                    <article class="lp-feature-card lp-reveal">
+                        <span class="lp-feature-icon lp-icon-pink"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20v-1.5A4.5 4.5 0 0 1 7.5 14h3a4.5 4.5 0 0 1 4.5 4.5V20zM16 5a3.5 3.5 0 0 1 0 6.8M17 14h.5a3.5 3.5 0 0 1 3.5 3.5V20h-3"/></svg></span>
+                        <h3>Customer Portal</h3><p>Let customers track shipments themselves.</p><span class="lp-feature-arrow" aria-hidden="true">↗</span>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <section class="lp-section lp-dashboard-section" aria-labelledby="dashboard-title">
+            <div class="lp-container">
+                <div class="lp-section-heading lp-centered">
+                    <p class="lp-eyebrow">A CLEARER VIEW OF EVERY MOVE</p>
+                    <h2 id="dashboard-title">See your operation <span>differently.</span></h2>
+                    <p>One dashboard. Everything that matters.</p>
+                </div>
+                <div class="lp-dashboard" role="img" aria-label="Illustrative dashboard showing 248 active shipments, 126 in transit, 37 deliveries today, four temperature alerts, and shipment FR-2841 traveling from Dubai to London">
+                    <div class="lp-dashboard-chrome">
+                        <div class="lp-window-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+                        <div class="lp-address-bar"><span aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M9 2 3.5 4.2v4c0 3.7 2.2 6.3 5.5 7.8 3.3-1.5 5.5-4.1 5.5-7.8v-4z"/><path d="m6.5 8.8 1.7 1.7 3.5-3.7"/></svg></span> codemind.platform <span class="lp-address-lock">SECURE WORKSPACE</span></div>
+                        <span class="lp-chrome-menu" aria-hidden="true">•••</span>
+                    </div>
+                    <div class="lp-dashboard-layout">
+                        <aside class="lp-sidebar" aria-hidden="true">
+                            <div class="lp-sidebar-brand"><span class="lp-sidebar-symbol">C</span><span>CORE<span class="lp-sidebar-brand-small"> LOGISTICS</span></span></div>
+                            <div class="lp-sidebar-label">WORKSPACE</div>
+                            <div class="lp-side-item lp-side-item--active"><span><svg viewBox="0 0 18 18"><rect x="2.5" y="2.5" width="5" height="5" rx="1"/><rect x="10.5" y="2.5" width="5" height="5" rx="1"/><rect x="2.5" y="10.5" width="5" height="5" rx="1"/><rect x="10.5" y="10.5" width="5" height="5" rx="1"/></svg></span> Overview</div>
+                            <div class="lp-side-item"><span><svg viewBox="0 0 18 18"><path d="m3 5 6-2.5L15 5v8l-6 2.5L3 13z"/><path d="m3.2 5.2 5.8 2.5 5.8-2.5M9 7.7v7.5"/></svg></span> Shipments</div>
+                            <div class="lp-side-item"><span><svg viewBox="0 0 18 18"><path d="M14.5 7.5c0 4-5.5 8-5.5 8s-5.5-4-5.5-8a5.5 5.5 0 1 1 11 0Z"/><circle cx="9" cy="7.5" r="1.7"/></svg></span> Routes &amp; delivery</div>
+                            <div class="lp-side-item"><span><svg viewBox="0 0 18 18"><path d="M5 2.5h5.5l3.5 3.5v9.5H5z"/><path d="M10.5 2.5V6h3.5M7.5 9h4M7.5 11.5h4"/></svg></span> Documents</div>
+                            <div class="lp-side-item"><span><svg viewBox="0 0 18 18"><circle cx="7" cy="6" r="3"/><path d="M2 15v-1a5 5 0 0 1 10 0v1M12 4a3 3 0 0 1 0 5.8M13.5 11a3 3 0 0 1 2.5 3v1"/></svg></span> Customers</div>
+                            <div class="lp-side-divider"></div>
+                            <div class="lp-side-item"><span><svg viewBox="0 0 18 18"><circle cx="9" cy="9" r="2.5"/><path d="M7.5 2.5h3l.5 1.8 1.2.7 1.7-.7 1.5 2.6-1.3 1.2v1.4l1.3 1.2-1.5 2.6-1.7-.7-1.2.7-.5 1.8h-3L7 13.3l-1.2-.7-1.7.7-1.5-2.6 1.3-1.2V8.1L2.6 6.9l1.5-2.6 1.7.7L7 4.3z"/></svg></span> Settings</div>
+                            <div class="lp-sidebar-user"><span class="lp-user-avatar">AM</span><span><strong>Alex Morgan</strong><small>Operations lead</small></span><b>···</b></div>
+                        </aside>
+                        <div class="lp-dashboard-content">
+                            <div class="lp-dashboard-heading">
+                                <div><p class="lp-dashboard-date">@DateTime.Now.ToString("dddd, MMMM d, yyyy", System.Globalization.CultureInfo.InvariantCulture).ToUpperInvariant()</p><h3>Good morning, Alex <span class="lp-dashboard-sparkle" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M9 2.5 10.5 7.5 15.5 9 10.5 10.5 9 15.5 7.5 10.5 2.5 9 7.5 7.5z"/></svg></span></h3><p>Here's what's happening across your operation today.</p></div>
+                                <div class="lp-dashboard-actions"><span class="lp-dash-search"><svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="7.8" cy="7.8" r="4.6"/><path d="m11.2 11.2 3.3 3.3"/></svg><span>Search shipments</span></span><span class="lp-dash-notification" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M14 7.5a5 5 0 0 0-10 0c0 5-2 5-2 6.5h14c0-1.5-2-1.5-2-6.5ZM7 16h4"/></svg><i></i></span></div>
+                            </div>
+                            <div class="lp-stat-grid">
+                                <div class="lp-stat-card"><span class="lp-stat-label">ACTIVE SHIPMENTS <i class="lp-stat-icon lp-stat-blue" aria-hidden="true"><svg viewBox="0 0 18 18"><rect x="2.5" y="2.5" width="5" height="5" rx="1"/><rect x="10.5" y="2.5" width="5" height="5" rx="1"/><rect x="2.5" y="10.5" width="5" height="5" rx="1"/><rect x="10.5" y="10.5" width="5" height="5" rx="1"/></svg></i></span><strong><span data-count="248" aria-hidden="true">248</span><span class="lp-sr-only">248</span></strong><span class="lp-stat-trend">↗ 12% <small>vs last week</small></span></div>
+                                <div class="lp-stat-card"><span class="lp-stat-label">IN TRANSIT <i class="lp-stat-icon lp-stat-violet" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M3 9h11M10 4l5 5-5 5"/></svg></i></span><strong><span data-count="126" aria-hidden="true">126</span><span class="lp-sr-only">126</span></strong><span class="lp-stat-trend">↗ 8% <small>vs last week</small></span></div>
+                                <div class="lp-stat-card"><span class="lp-stat-label">DELIVERIES TODAY <i class="lp-stat-icon lp-stat-green" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="m3.5 9.5 3.5 3.5 7.5-8"/></svg></i></span><strong><span data-count="37" aria-hidden="true">37</span><span class="lp-sr-only">37</span></strong><span class="lp-stat-context">On schedule today</span></div>
+                                <div class="lp-stat-card lp-stat-card--alert"><span class="lp-stat-label">TEMPERATURE ALERTS <i class="lp-stat-icon lp-stat-amber" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M9 2.5 16 15H2z"/><path d="M9 6.5v4M9 13h.01"/></svg></i></span><strong><span data-count="4" aria-hidden="true">4</span><span class="lp-sr-only">4</span></strong><span class="lp-stat-alert-text"><i></i> Needs attention</span></div>
+                            </div>
+                            <div class="lp-shipment-card">
+                                <div class="lp-shipment-heading"><div><span class="lp-shipment-kicker">SHIPMENT DETAILS</span><h4>Shipment #FR-2841</h4></div><span class="lp-status-pill"><i></i> IN TRANSIT</span></div>
+                                <div class="lp-shipment-route">
+                                    <div class="lp-route-place"><span class="lp-route-point lp-route-point--origin"></span><span><small>ORIGIN</small><strong>Dubai</strong><em>Jebel Ali Port</em></span></div>
+                                    <div class="lp-route-track" aria-hidden="true"><span class="lp-route-dashed"></span><span class="lp-route-moving-dot"></span><span class="lp-route-plane"><svg viewBox="0 0 22 22"><path d="M21 2 14 20l-4-7-7-4z"/><path d="m21 2-11 11"/></svg></span></div>
+                                    <div class="lp-route-place lp-route-place--end"><span class="lp-route-point lp-route-point--destination"></span><span><small>DESTINATION</small><strong>London</strong><em>ETA: 02 Oct</em></span></div>
+                                </div>
+                                <div class="lp-shipment-meta">
+                                    <div><span class="lp-meta-icon lp-meta-temp" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M10 2.5v15M5 5.2l10 9.6M15 5.2 5 14.8M7.5 3.8 10 5.7l2.5-1.9M7.5 16.2 10 14.3l2.5 1.9M4.2 8 7 10l-2.8 2M15.8 8 13 10l2.8 2"/></svg></span><span><small>TEMPERATURE</small><strong>4.2°C <b>✓</b></strong></span></div>
+                                    <div><span class="lp-meta-icon lp-meta-doc" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M5 2.5h6l4 4v11H5z"/><path d="M11 2.5v4h4M7.5 10h5M7.5 13h5"/></svg></span><span><small>DOCUMENTS</small><strong>8 <b>✓</b></strong></span></div>
+                                    <div><span class="lp-meta-icon lp-meta-location" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M16 8.2c0 4.3-6 8.7-6 8.7S4 12.5 4 8.2a6 6 0 1 1 12 0Z"/><circle cx="10" cy="8" r="2"/></svg></span><span><small>CURRENT LOCATION</small><strong>Jebel Ali Port</strong></span></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <p class="lp-dashboard-caption">Sample dashboard shown for illustration. Your platform is built around your data.</p>
+                <p class="lp-dashboard-takeaway">From booking to delivery — every important detail in one place.</p>
+                <div class="lp-dashboard-cta">
+                    <p>Want to see it in action? Contact us and we'll walk you through a demo built around your operation.</p>
+                    <a class="lp-button" href="#contact">Request a Demo <span aria-hidden="true">→</span></a>
+                </div>
+            </div>
+        </section>
+
+        <section class="lp-section lp-compare-section" aria-labelledby="compare-title">
+            <div class="lp-container">
+                <div class="lp-section-heading lp-centered">
+                    <p class="lp-eyebrow lp-eyebrow--light">A BETTER WAY TO WORK</p>
+                    <h2 id="compare-title">Less chasing. <span>More control.</span></h2>
+                </div>
+                <div class="lp-compare">
+                    <div class="lp-compare-card lp-compare-before lp-reveal">
+                        <div class="lp-compare-heading"><span class="lp-compare-heading-icon" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="m4 4 10 10M14 4 4 14"/></svg></span><h3>BEFORE</h3></div>
+                        <ul>
+                            <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg><span>Spreadsheets</span></li>
+                            <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg><span>Emails</span></li>
+                            <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg><span>Manual tracking</span></li>
+                            <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg><span>Repeated data entry</span></li>
+                            <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg><span>Customer calls</span></li>
+                        </ul>
+                    </div>
+                    <div class="lp-compare-arrow" aria-hidden="true"><svg viewBox="0 0 48 24"><path d="M3 12h40M32 3l11 9-11 9"/></svg></div>
+                    <div class="lp-compare-card lp-compare-after lp-reveal">
+                        <div class="lp-compare-heading"><span class="lp-compare-heading-icon" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="m3 9 4 4 8-8"/></svg></span><h3>WITH OUR PLATFORM</h3></div>
+                        <ul>
+                            <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m2.5 8.2 3.2 3.2 7.8-7.8"/></svg><span>Centralized data</span></li>
+                            <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m2.5 8.2 3.2 3.2 7.8-7.8"/></svg><span>Automated workflows</span></li>
+                            <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m2.5 8.2 3.2 3.2 7.8-7.8"/></svg><span>Live visibility</span></li>
+                            <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m2.5 8.2 3.2 3.2 7.8-7.8"/></svg><span>Faster operations</span></li>
+                            <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m2.5 8.2 3.2 3.2 7.8-7.8"/></svg><span>Better customer experience</span></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="lp-differentiator" aria-labelledby="different-title">
+            <div class="lp-container lp-differentiator-inner lp-reveal">
+                <span class="lp-differentiator-mark" aria-hidden="true"><svg viewBox="0 0 54 54"><path d="M27 4v46M4 27h46M11 11l32 32M43 11 11 43"/></svg></span>
+                <p class="lp-eyebrow">BUILT AROUND YOUR BUSINESS</p>
+                <h2 id="different-title">Your business is unique.<br><span>Your software should be too.</span></h2>
+                <p>We don't give you another generic logistics tool. We build the platform around your processes, your team and your customers.</p>
+                <div class="lp-differentiator-promise"><span aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M9 2.5v13M2.5 9h13M4.4 4.4l9.2 9.2M13.6 4.4l-9.2 9.2"/></svg></span> Every demo is built around your workflow.</div>
+            </div>
+        </section>
+
+        <section class="lp-section lp-contact-section" id="contact" aria-labelledby="contact-title">
+            <div class="lp-container">
+                <div class="lp-contact-heading">
+                    <div>
+                        <p class="lp-eyebrow">LET'S TALK ABOUT YOUR OPERATION</p>
+                        <h2 id="contact-title">Ready to modernize your logistics operation?</h2>
+                        <p>Tell us how your logistics operation works. We'll show you how software can make it simpler.</p>
+                    </div>
+                </div>
+
+                <div class="lp-contact-panel lp-reveal">
+                    <div class="lp-form-intro">
+                        <span class="lp-form-step">01 <i></i> GET IN TOUCH</span>
+                        <h3>Tell us what you need.</h3>
+                        <p>Share a few details so we can prepare a more useful conversation.</p>
+                        <div class="lp-form-assurance"><span aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M10 2.5 4 5v4.2c0 4 2.4 6.7 6 8.3 3.6-1.6 6-4.3 6-8.3V5z"/><path d="m7.2 9.7 1.8 1.8 3.8-4"/></svg></span><span><strong>Your details stay private.</strong><small>No obligation. No mailing lists.</small></span></div>
+                    </div>
+                    <div class="lp-form-contents">
+                    <form class="lp-form" id="logistics-lead-form" novalidate>
+                        <div class="lp-honeypot" aria-hidden="true"><label for="lp-website">Leave this field empty</label><input id="lp-website" type="text" name="Website" tabindex="-1" autocomplete="off"></div>
+                        <input type="hidden" name="UtmSource">
+                        <input type="hidden" name="UtmMedium">
+                        <input type="hidden" name="UtmCampaign">
+                        <input type="hidden" name="PageUrl">
+                        <div class="lp-form-grid">
+                            <div class="lp-field"><label for="lp-full-name">Full Name <span>*</span></label><input id="lp-full-name" name="FullName" type="text" autocomplete="name" maxlength="160" placeholder="Your full name" required aria-describedby="error-FullName"><small class="lp-field-error" id="error-FullName" data-error-for="FullName" aria-live="polite"></small></div>
+                            <div class="lp-field"><label for="lp-email">Work Email <span>*</span></label><input id="lp-email" name="Email" type="email" autocomplete="email" maxlength="254" placeholder="you@company.com" required aria-describedby="error-Email"><small class="lp-field-error" id="error-Email" data-error-for="Email" aria-live="polite"></small></div>
+                            <div class="lp-field"><label for="lp-phone">Phone / WhatsApp <span>*</span></label><input id="lp-phone" name="Phone" type="tel" autocomplete="tel" maxlength="32" placeholder="+1 555 123 4567" required aria-describedby="error-Phone"><small class="lp-field-error" id="error-Phone" data-error-for="Phone" aria-live="polite"></small></div>
+                            <div class="lp-field"><label for="lp-company">Company Name <span>*</span></label><input id="lp-company" name="CompanyName" type="text" autocomplete="organization" maxlength="180" placeholder="Your company" required aria-describedby="error-CompanyName"><small class="lp-field-error" id="error-CompanyName" data-error-for="CompanyName" aria-live="polite"></small></div>
+                            <div class="lp-field"><label for="lp-company-type">Company Type <span>*</span></label><select id="lp-company-type" name="CompanyType" required aria-describedby="error-CompanyType"><option value="">Select company type</option><option>Freight Forwarder</option><option>3PL</option><option>Cold-Chain</option><option>Other</option></select><small class="lp-field-error" id="error-CompanyType" data-error-for="CompanyType" aria-live="polite"></small></div>
+                            <div class="lp-field"><label for="lp-interest">I'm interested in <span>*</span></label><select id="lp-interest" name="Interest" required aria-describedby="error-Interest"><option value="">Choose what you'd like to discuss</option><option>A personalized demo</option><option>A custom quote</option><option>Just exploring</option></select><small class="lp-field-error" id="error-Interest" data-error-for="Interest" aria-live="polite"></small></div>
+                            <div class="lp-field lp-field--full"><label for="lp-challenge">What's your biggest operational challenge? <span class="lp-optional">(optional)</span></label><textarea id="lp-challenge" name="Challenge" rows="3" maxlength="2000" placeholder="A little context helps us prepare a more useful conversation."></textarea><small class="lp-field-error" id="error-Challenge" data-error-for="Challenge" aria-live="polite"></small></div>
+                        </div>
+                        <div class="lp-submit-row">
+                            <button class="lp-button lp-submit-button" type="submit">Request My Demo <span aria-hidden="true">→</span></button>
+                            <p>No obligation. Your request is saved securely; you can also contact us directly.</p>
+                        </div>
+                        <div class="lp-form-status" id="lp-form-status" role="status" aria-live="polite"></div>
+                    </form>
+                    <aside class="lp-contact-alternates lp-form-alternates" aria-label="Other ways to contact CodeMind">
+                        <a class="lp-alt-contact lp-whatsapp-link" href="https://wa.me/@whatsAppNumber" target="_blank" rel="noopener noreferrer" data-whatsapp aria-label="Contact CodeMind on WhatsApp">
+                            <span class="lp-alt-icon lp-whatsapp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20.2 11.8a8.2 8.2 0 0 1-12.1 7.2L4 20l1.1-4A8.2 8.2 0 1 1 20.2 11.8Z"/><path d="M8.3 8.1c.3-.6.6-.6.9-.6h.5c.2 0 .4.1.5.4l.7 1.7c.1.2.1.4 0 .6l-.5.7c-.1.2-.2.4 0 .6.5.9 1.3 1.6 2.2 2.1.2.1.4.1.6-.1l.8-.9c.2-.2.4-.2.6-.1l1.6.8c.2.1.4.2.4.4 0 .3-.2 1.2-.8 1.6-.6.5-1.3.7-2.1.5-.8-.2-1.8-.6-3-1.7-1.1-1-1.9-2.2-2.2-3.1-.3-.9 0-1.8.3-2.3Z"/></svg></span>
+                            <span><small>PREFER A QUICK CHAT?</small><strong>Message us on WhatsApp <span aria-hidden="true">↗</span></strong></span>
+                        </a>
+                        <a class="lp-alt-contact" href="mailto:@contactEmail">
+                            <span class="lp-alt-icon lp-email-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="m4.5 7 7.5 6 7.5-6"/></svg></span>
+                            <span><small>OR SEND US AN EMAIL</small><strong>@contactEmail</strong></span>
+                        </a>
+                    </aside>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="lp-footer">
+        <div class="lp-container lp-footer-inner"><img src="/Image/CompanyLogo.png" alt="CodeMind Software Solutions" width="125" height="48" loading="lazy"><p>Custom Logistics Software <span>|</span> Freight Forwarders <span>|</span> 3PL <span>|</span> Cold-Chain</p></div>
+    </footer>
+
+    <nav class="lp-mobile-bar" aria-label="Quick contact">
+        <a class="lp-button lp-mobile-demo" href="#contact">Request a Demo <span aria-hidden="true">→</span></a>
+        <a class="lp-mobile-whatsapp lp-whatsapp-link" href="https://wa.me/@whatsAppNumber" target="_blank" rel="noopener noreferrer" data-whatsapp aria-label="Message us on WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 11.8a8.2 8.2 0 0 1-12.1 7.2L4 20l1.1-4A8.2 8.2 0 1 1 20.2 11.8Z"/><path d="M8.3 8.1c.3-.6.6-.6.9-.6h.5c.2 0 .4.1.5.4l.7 1.7c.1.2.1.4 0 .6l-.5.7c-.1.2-.2.4 0 .6.5.9 1.3 1.6 2.2 2.1.2.1.4.1.6-.1l.8-.9c.2-.2.4-.2.6-.1l1.6.8c.2.1.4.2.4.4 0 .3-.2 1.2-.8 1.6-.6.5-1.3.7-2.1.5-.8-.2-1.8-.6-3-1.7-1.1-1-1.9-2.2-2.2-3.1-.3-.9 0-1.8.3-2.3Z"/></svg><span>WhatsApp</span></a>
+    </nav>
+
+    <script src="/js/logistics-landing.js" asp-append-version="true" defer></script>
+</body>
+</html>
