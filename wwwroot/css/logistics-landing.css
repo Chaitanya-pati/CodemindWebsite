@@ -452,3 +452,248 @@ body.lp-page {
     }
     .lp-mobile-whatsapp { color: #f5d78e; background: rgba(234, 181, 67, .12); border-color: rgba(234, 181, 67, .25); }
 }
+
+/* Use the same navigation component and typography as the main site. */
+.lp-page .navbar {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 15px 40px;
+    margin-top: -40px;
+    z-index: 1000;
+    background: transparent;
+    animation: lp-nav-drop .9s ease-out;
+    position: relative;
+}
+
+.lp-page .logo-container { display: flex; align-items: center; gap: 12px; }
+.lp-page .logo-container img {
+    height: 150px;
+    width: 100%;
+    object-fit: contain;
+    filter: brightness(3);
+}
+.lp-page .nav-links {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    gap: 40px;
+}
+.lp-page .nav-links a {
+    position: relative;
+    padding: 8px 0;
+    color: #cbd5e1;
+    font-size: 15px;
+    font-weight: 500;
+    text-decoration: none;
+    transition: color .3s ease;
+}
+.lp-page .nav-links a::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 0;
+    height: 2px;
+    background: #eab543;
+    transition: width .3s ease;
+}
+.lp-page .nav-links a:hover,
+.lp-page .nav-links a[aria-current="page"] { color: #f8fafc; }
+.lp-page .nav-links a:hover::after,
+.lp-page .nav-links a[aria-current="page"]::after { width: 100%; }
+.lp-page .menu-toggle {
+    display: none;
+    flex-direction: column;
+    gap: 5px;
+    cursor: pointer;
+    padding: 10px;
+    z-index: 1001;
+    border: 0;
+    background: transparent;
+}
+.lp-page .menu-toggle span {
+    display: block;
+    height: 2px;
+    width: 25px;
+    background-color: #f8fafc;
+    border-radius: 2px;
+    transition: transform .3s ease, opacity .3s ease;
+}
+
+@keyframes lp-nav-drop {
+    0% { transform: translateY(-100%); opacity: 0; }
+    100% { transform: translateY(0); opacity: 1; }
+}
+
+/* Match the headline scale and weight used by the homepage hero. */
+.lp-page .lp-hero h1 {
+    max-width: 620px;
+    font-family: "Syne", sans-serif;
+    font-size: clamp(2.4rem, 4.5vw, 3.4rem);
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -.6px;
+}
+
+/* The shared contact footer keeps the homepage's layout and contact details,
+   while the right column retains the logistics-specific demo form. */
+.lp-page .contact-section {
+    position: relative;
+    overflow: hidden;
+    padding: 84px 24px 18px;
+    color: #f8fafc;
+    background:
+        radial-gradient(ellipse at 50% 0%, rgba(234, 181, 67, .09), transparent 58%),
+        linear-gradient(135deg, #0b121f 0%, #0f172a 55%, #151c30 100%);
+}
+.lp-page .contact-section::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(ellipse at 15% 50%, rgba(234, 181, 67, .035), transparent 45%);
+}
+.lp-page .contact-section > * { position: relative; }
+.lp-page .contact-section .section-title {
+    margin: 0 0 12px;
+    color: #f8fafc;
+    font-family: "Syne", sans-serif;
+    font-size: clamp(2rem, 4vw, 2.7rem);
+    font-weight: 700;
+    text-align: center;
+}
+.lp-page .contact-section .section-title span { color: #eab543; }
+.lp-page .contact-section .section-subtitle {
+    max-width: 650px;
+    margin: 0 auto 35px;
+    color: #94a3b8;
+    font-size: 1rem;
+    text-align: center;
+}
+.lp-page .contact-container {
+    display: grid;
+    grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+    gap: 50px;
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 15px;
+}
+.lp-page .contact-info h3,
+.lp-page .lp-site-footer-form h3 {
+    margin: 0 0 22px;
+    color: #f8fafc;
+    font-family: "Syne", sans-serif;
+    font-size: 1.3rem;
+    font-weight: 600;
+}
+.lp-page .contact-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 18px;
+}
+.lp-page .contact-item-icon {
+    display: flex;
+    width: 42px;
+    height: 42px;
+    flex: 0 0 42px;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, rgba(234,181,67,.15), rgba(234,181,67,.05));
+    border-radius: 10px;
+}
+.lp-page .contact-item-icon svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: #eab543;
+    stroke-width: 2;
+}
+.lp-page .contact-item p { margin: 0; color: #cbd5e1; font-size: .9rem; overflow-wrap: anywhere; }
+.lp-page .bottom-icons { display: flex; gap: 12px; margin-top: 25px; }
+.lp-page .bottom-icon {
+    display: flex;
+    width: 42px;
+    height: 42px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    text-decoration: none;
+    transition: transform .2s ease;
+}
+.lp-page .bottom-icon:hover { transform: translateY(-3px); }
+.lp-page .lp-site-footer-form {
+    min-width: 0;
+    padding: 26px;
+    background: #1e293b;
+    border: 1px solid rgba(148, 163, 184, .18);
+    border-radius: 16px;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, .2);
+}
+.lp-page .lp-site-footer-form h3 { margin-bottom: 8px; }
+.lp-page .lp-site-footer-form > p { margin: 0; color: #94a3b8; font-size: .9rem; }
+.lp-page .lp-site-footer-form .lp-form {
+    margin-top: 18px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+.lp-page .lp-site-footer-form .lp-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.lp-page .lp-site-footer-form .lp-submit-row { align-items: flex-start; flex-direction: column; gap: 12px; }
+.lp-page .lp-site-footer-form .lp-submit-button { color: #0b121f !important; }
+.lp-page .footer-bottom {
+    max-width: 1000px;
+    margin: 32px auto 0;
+    padding: 12px 0 0;
+    border-top: 1px solid rgba(255, 255, 255, .08);
+    color: #94a3b8;
+    font-size: .85rem;
+    text-align: center;
+}
+.lp-page .footer-bottom p { margin: 0; }
+
+@media screen and (max-width: 992px) {
+    .lp-page .navbar { padding: 15px 20px; }
+    .lp-page .nav-links {
+        position: fixed;
+        top: 0;
+        left: 0;
+        z-index: 999;
+        display: none;
+        width: 100%;
+        height: 100vh;
+        height: 100dvh;
+        flex-direction: column;
+        gap: 0;
+        padding: 100px 40px 40px;
+        background: rgba(11, 18, 31, .98);
+        backdrop-filter: blur(10px);
+    }
+    .lp-page .nav-links li { margin: 15px 0; }
+    .lp-page .nav-links a { font-size: 1.3rem; }
+    .lp-page .menu-toggle { display: flex; }
+    .lp-page .navbar.active .nav-links { display: flex; }
+    .lp-page .navbar.active .menu-toggle span:nth-child(1) { transform: rotate(45deg) translate(5px, 5px); }
+    .lp-page .navbar.active .menu-toggle span:nth-child(2) { opacity: 0; }
+    .lp-page .navbar.active .menu-toggle span:nth-child(3) { transform: rotate(-45deg) translate(5px, -5px); }
+    .lp-page .lp-hero h1 { font-size: 2.4rem; }
+}
+
+@media screen and (max-width: 680px) {
+    .lp-page .contact-section { padding: 65px 15px 18px; }
+    .lp-page .contact-container { grid-template-columns: 1fr; gap: 28px; }
+    .lp-page .lp-site-footer-form { padding: 22px 18px; }
+    .lp-page .footer-bottom { margin-top: 24px; }
+}
+
+@media screen and (max-width: 480px) {
+    .lp-page .lp-hero h1 { font-size: 1.8rem; }
+    .lp-page .lp-site-footer-form .lp-form-grid { grid-template-columns: 1fr; }
+}

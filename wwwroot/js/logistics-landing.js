@@ -3,6 +3,37 @@
 
     const page = document.querySelector(".lp-page");
     const form = document.getElementById("logistics-lead-form");
+    const navbar = document.querySelector(".navbar");
+    const menuToggle = navbar?.querySelector(".menu-toggle");
+
+    if (navbar && menuToggle) {
+        const closeMenu = () => {
+            navbar.classList.remove("active");
+            menuToggle.setAttribute("aria-expanded", "false");
+            document.body.style.overflow = "";
+        };
+
+        menuToggle.addEventListener("click", () => {
+            const isOpen = navbar.classList.toggle("active");
+            menuToggle.setAttribute("aria-expanded", String(isOpen));
+            document.body.style.overflow = isOpen ? "hidden" : "";
+        });
+
+        navbar.querySelectorAll(".nav-links a").forEach((link) => {
+            link.addEventListener("click", closeMenu);
+        });
+    }
+
+    document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
+        anchor.addEventListener("click", (event) => {
+            const target = document.querySelector(anchor.getAttribute("href"));
+            if (!target) return;
+            event.preventDefault();
+            const targetPosition = target.getBoundingClientRect().top + window.scrollY - 80;
+            window.scrollTo({ top: targetPosition, behavior: "smooth" });
+        });
+    });
+
     if (!page || !form) return;
 
     const status = document.getElementById("lp-form-status");

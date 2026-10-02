@@ -7,6 +7,7 @@
     var metaPixelId = ViewData["MetaPixelId"]?.ToString() ?? "";
     var canonicalUrl = $"{Context.Request.Scheme}://{Context.Request.Host}/logistics-software";
     var socialImageUrl = $"{Context.Request.Scheme}://{Context.Request.Host}/Image/CompanyLogo.png";
+    ViewData["SiteFooterMode"] = "logistics";
 }
 <!doctype html>
 <html lang="en">
@@ -32,16 +33,12 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Syne:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
     <link rel="stylesheet" href="/css/logistics-landing.css" asp-append-version="true">
 </head>
 <body class="lp-page" data-ga4-id="@ga4Id" data-meta-pixel-id="@metaPixelId">
     <a class="lp-skip-link" href="#main">Skip to content</a>
-    <header class="lp-header">
-        <div class="lp-header-inner">
-            <img class="lp-logo" src="/Image/CompanyLogo.png" alt="CodeMind Software Solutions" width="156" height="60">
-            <a class="lp-button lp-button--small" href="#contact">Request a Demo <span aria-hidden="true">↗</span></a>
-        </div>
-    </header>
+    @await Html.PartialAsync("_SiteNavigation")
 
     <main id="main">
         <section class="lp-hero" aria-labelledby="hero-title">
@@ -253,64 +250,9 @@
             </div>
         </section>
 
-        <section class="lp-section lp-contact-section" id="contact" aria-labelledby="contact-title">
-            <div class="lp-container">
-                <div class="lp-contact-heading">
-                    <div>
-                        <p class="lp-eyebrow">LET'S TALK ABOUT YOUR OPERATION</p>
-                        <h2 id="contact-title">Ready to modernize your logistics operation?</h2>
-                        <p>Tell us how your logistics operation works. We'll show you how software can make it simpler.</p>
-                    </div>
-                </div>
-
-                <div class="lp-contact-panel lp-reveal">
-                    <div class="lp-form-intro">
-                        <span class="lp-form-step">01 <i></i> GET IN TOUCH</span>
-                        <h3>Tell us what you need.</h3>
-                        <p>Share a few details so we can prepare a more useful conversation.</p>
-                        <div class="lp-form-assurance"><span aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M10 2.5 4 5v4.2c0 4 2.4 6.7 6 8.3 3.6-1.6 6-4.3 6-8.3V5z"/><path d="m7.2 9.7 1.8 1.8 3.8-4"/></svg></span><span><strong>Your details stay private.</strong><small>No obligation. No mailing lists.</small></span></div>
-                    </div>
-                    <div class="lp-form-contents">
-                    <form class="lp-form" id="logistics-lead-form" novalidate>
-                        <div class="lp-honeypot" aria-hidden="true"><label for="lp-website">Leave this field empty</label><input id="lp-website" type="text" name="Website" tabindex="-1" autocomplete="off"></div>
-                        <input type="hidden" name="UtmSource">
-                        <input type="hidden" name="UtmMedium">
-                        <input type="hidden" name="UtmCampaign">
-                        <input type="hidden" name="PageUrl">
-                        <div class="lp-form-grid">
-                            <div class="lp-field"><label for="lp-full-name">Full Name <span>*</span></label><input id="lp-full-name" name="FullName" type="text" autocomplete="name" maxlength="160" placeholder="Your full name" required aria-describedby="error-FullName"><small class="lp-field-error" id="error-FullName" data-error-for="FullName" aria-live="polite"></small></div>
-                            <div class="lp-field"><label for="lp-email">Work Email <span>*</span></label><input id="lp-email" name="Email" type="email" autocomplete="email" maxlength="254" placeholder="you@company.com" required aria-describedby="error-Email"><small class="lp-field-error" id="error-Email" data-error-for="Email" aria-live="polite"></small></div>
-                            <div class="lp-field"><label for="lp-phone">Phone / WhatsApp <span>*</span></label><input id="lp-phone" name="Phone" type="tel" autocomplete="tel" maxlength="32" placeholder="+1 555 123 4567" required aria-describedby="error-Phone"><small class="lp-field-error" id="error-Phone" data-error-for="Phone" aria-live="polite"></small></div>
-                            <div class="lp-field"><label for="lp-company">Company Name <span>*</span></label><input id="lp-company" name="CompanyName" type="text" autocomplete="organization" maxlength="180" placeholder="Your company" required aria-describedby="error-CompanyName"><small class="lp-field-error" id="error-CompanyName" data-error-for="CompanyName" aria-live="polite"></small></div>
-                            <div class="lp-field"><label for="lp-company-type">Company Type <span>*</span></label><select id="lp-company-type" name="CompanyType" required aria-describedby="error-CompanyType"><option value="">Select company type</option><option>Freight Forwarder</option><option>3PL</option><option>Cold-Chain</option><option>Other</option></select><small class="lp-field-error" id="error-CompanyType" data-error-for="CompanyType" aria-live="polite"></small></div>
-                            <div class="lp-field"><label for="lp-interest">I'm interested in <span>*</span></label><select id="lp-interest" name="Interest" required aria-describedby="error-Interest"><option value="">Choose what you'd like to discuss</option><option>A personalized demo</option><option>A custom quote</option><option>Just exploring</option></select><small class="lp-field-error" id="error-Interest" data-error-for="Interest" aria-live="polite"></small></div>
-                            <div class="lp-field lp-field--full"><label for="lp-challenge">What's your biggest operational challenge? <span class="lp-optional">(optional)</span></label><textarea id="lp-challenge" name="Challenge" rows="3" maxlength="2000" placeholder="A little context helps us prepare a more useful conversation."></textarea><small class="lp-field-error" id="error-Challenge" data-error-for="Challenge" aria-live="polite"></small></div>
-                        </div>
-                        <div class="lp-submit-row">
-                            <button class="lp-button lp-submit-button" type="submit">Request My Demo <span aria-hidden="true">→</span></button>
-                            <p>No obligation. Your request is saved securely; you can also contact us directly.</p>
-                        </div>
-                        <div class="lp-form-status" id="lp-form-status" role="status" aria-live="polite"></div>
-                    </form>
-                    <aside class="lp-contact-alternates lp-form-alternates" aria-label="Other ways to contact CodeMind">
-                        <a class="lp-alt-contact lp-whatsapp-link" href="https://wa.me/@whatsAppNumber" target="_blank" rel="noopener noreferrer" data-whatsapp aria-label="Contact CodeMind on WhatsApp">
-                            <span class="lp-alt-icon lp-whatsapp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20.2 11.8a8.2 8.2 0 0 1-12.1 7.2L4 20l1.1-4A8.2 8.2 0 1 1 20.2 11.8Z"/><path d="M8.3 8.1c.3-.6.6-.6.9-.6h.5c.2 0 .4.1.5.4l.7 1.7c.1.2.1.4 0 .6l-.5.7c-.1.2-.2.4 0 .6.5.9 1.3 1.6 2.2 2.1.2.1.4.1.6-.1l.8-.9c.2-.2.4-.2.6-.1l1.6.8c.2.1.4.2.4.4 0 .3-.2 1.2-.8 1.6-.6.5-1.3.7-2.1.5-.8-.2-1.8-.6-3-1.7-1.1-1-1.9-2.2-2.2-3.1-.3-.9 0-1.8.3-2.3Z"/></svg></span>
-                            <span><small>PREFER A QUICK CHAT?</small><strong>Message us on WhatsApp <span aria-hidden="true">↗</span></strong></span>
-                        </a>
-                        <a class="lp-alt-contact" href="mailto:@contactEmail">
-                            <span class="lp-alt-icon lp-email-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="m4.5 7 7.5 6 7.5-6"/></svg></span>
-                            <span><small>OR SEND US AN EMAIL</small><strong>@contactEmail</strong></span>
-                        </a>
-                    </aside>
-                    </div>
-                </div>
-            </div>
-        </section>
     </main>
 
-    <footer class="lp-footer">
-        <div class="lp-container lp-footer-inner"><img src="/Image/CompanyLogo.png" alt="CodeMind Software Solutions" width="125" height="48" loading="lazy"><p>Custom Logistics Software <span>|</span> Freight Forwarders <span>|</span> 3PL <span>|</span> Cold-Chain</p></div>
-    </footer>
+    @await Html.PartialAsync("_SiteContactFooter")
 
     <nav class="lp-mobile-bar" aria-label="Quick contact">
         <a class="lp-button lp-mobile-demo" href="#contact">Request a Demo <span aria-hidden="true">→</span></a>
