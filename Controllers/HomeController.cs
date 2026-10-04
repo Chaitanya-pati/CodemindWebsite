@@ -14,16 +14,16 @@ namespace Website.Controllers
         private readonly string _contactDataPath;
         private readonly string _emailLeadDataPath;
         private readonly ChatbotService _chatbot;
-        private readonly ContactEmailSender _contactEmailSender;
+        private readonly EmailNotificationQueue _emailNotificationQueue;
 
         public HomeController(
             ILogger<HomeController> logger,
             ChatbotService chatbot,
-            ContactEmailSender contactEmailSender)
+            EmailNotificationQueue emailNotificationQueue)
         {
             _logger = logger;
             _chatbot = chatbot;
-            _contactEmailSender = contactEmailSender;
+            _emailNotificationQueue = emailNotificationQueue;
             _contactDataPath = Path.Combine("wwwroot", "contacts.json");
             _emailLeadDataPath = Path.Combine(AppContext.BaseDirectory, "App_Data", "email-leads.json");
         }
@@ -32,57 +32,33 @@ namespace Website.Controllers
 
         [HttpPost]
         [EnableRateLimiting("home-contact")]
-        public async Task<IActionResult> Contact(
-            [FromBody] ContactFormModel? model,
-            CancellationToken cancellationToken)
+        public IActionResult Contact([FromBody] ContactFormModel? model)
         {
             if (model is null)
                 return BadRequest(new { success = false, message = "Please check the form and try again." });
 
             // Return the same response as a successful submission so bots cannot detect the trap.
             if (!string.IsNullOrWhiteSpace(model.Website))
-                return Ok(new { success = true, message = "Thanks! Your message has been received." });
+                return Ok(new { success = true, message = "Your request has been received. Our team will contact you shortly." });
 
             if (!ModelState.IsValid)
                 return ValidationProblem(ModelState);
 
-            try
+            if (!_emailNotificationQueue.TryQueueContact(model))
             {
-                var delivery = await _contactEmailSender.SendNotificationsAsync(model, cancellationToken);
-                if (!delivery.TeamNotified)
-                {
-                    return Ok(new
-                    {
-                        success = false,
-                        emailSent = false,
-                        message = "We couldn't send your message right now. Please try again or contact us directly."
-                    });
-                }
-
-                SaveContact(model);
-                return Ok(new
-                {
-                    success = true,
-                    emailSent = delivery.CustomerAcknowledged,
-                    message = delivery.CustomerAcknowledged
-                        ? "Thanks! Your message was sent to our team, and a confirmation email is on its way."
-                        : "Your message was sent to our team, but we couldn't send the confirmation email."
-                });
-            }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-            {
-                throw;
-            }
-            catch (Exception exception)
-            {
-                _logger.LogError(exception, "Unable to deliver home-page contact email notifications.");
-                return Ok(new
+                return StatusCode(StatusCodes.Status503ServiceUnavailable, new
                 {
                     success = false,
-                    emailSent = false,
-                    message = "We couldn't send your message right now. Please try again or contact us directly."
+                    message = "We couldn't receive your request right now. Please try again."
                 });
             }
+
+            SaveContact(model);
+            return Ok(new
+            {
+                success = true,
+                message = "Your request has been received. Our team will contact you shortly."
+            });
         }
 
         private void SaveContact(ContactFormModel model)
@@ -103,7 +79,7 @@ namespace Website.Controllers
             }
             catch (Exception exception)
             {
-                _logger.LogWarning(exception, "The contact message was emailed, but could not be saved to the local contact file.");
+                _logger.LogWarning(exception, "The contact message was queued for email, but could not be saved to the local contact file.");
             }
         }
 

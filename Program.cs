@@ -10,6 +10,8 @@ builder.Services.AddHttpClient("Groq");
 builder.Services.AddSingleton<Website.Services.ChatbotService>();
 builder.Services.AddSingleton<Website.Services.LogisticsLeadEmailSender>();
 builder.Services.AddSingleton<Website.Services.ContactEmailSender>();
+builder.Services.AddSingleton<Website.Services.EmailNotificationQueue>();
+builder.Services.AddHostedService<Website.Services.EmailNotificationBackgroundService>();
 builder.Services.AddRateLimiter(options =>
 {
     options.AddPolicy("home-contact", context =>

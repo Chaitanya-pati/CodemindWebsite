@@ -76,12 +76,13 @@
                     </div>
                     <div class="lp-form-status" id="lp-form-status" role="status" aria-live="polite"></div>
                 </form>
+                <div class="lp-submit-toast" id="lp-submit-toast" role="status" aria-live="polite" aria-atomic="true"></div>
             </div>
         }
         else
         {
             <div class="contact-form">
-                <div class="contact-honeypot" aria-hidden="true">
+                <div class="contact-honeypot" aria-hidden="true" style="position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden;">
                     <label for="contactWebsite">Leave this field empty</label>
                     <input id="contactWebsite" name="Website" type="text" tabindex="-1" autocomplete="off" />
                 </div>

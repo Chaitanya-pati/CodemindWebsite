@@ -705,3 +705,40 @@ body.lp-page {
     border: 1px solid rgba(234, 181, 67, .3);
     border-radius: 7px;
 }
+
+.lp-submit-toast {
+    position: fixed;
+    z-index: 100;
+    right: 24px;
+    bottom: 24px;
+    max-width: min(440px, calc(100vw - 32px));
+    padding: 16px 20px;
+    color: #155c3d;
+    background: #e9f7ef;
+    border: 1px solid #b8e5ca;
+    border-radius: 10px;
+    box-shadow: 0 12px 36px rgba(10, 28, 20, .2);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.5;
+    opacity: 0;
+    transform: translateY(12px);
+    visibility: hidden;
+    transition: opacity .2s ease, transform .2s ease, visibility .2s ease;
+}
+
+.lp-submit-toast.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+    visibility: visible;
+}
+
+@media (max-width: 540px) {
+    .lp-submit-toast {
+        right: 16px;
+        bottom: 72px;
+        left: 16px;
+        max-width: none;
+        text-align: center;
+    }
+}

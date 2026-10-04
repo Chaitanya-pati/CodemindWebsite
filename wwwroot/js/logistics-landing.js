@@ -37,9 +37,21 @@
     if (!page || !form) return;
 
     const status = document.getElementById("lp-form-status");
+    const submissionToast = document.getElementById("lp-submit-toast");
     const submitButton = form.querySelector('button[type="submit"]');
     const fields = [...form.querySelectorAll("input[name], select[name], textarea[name]")]
         .filter((field) => !["UtmSource", "UtmMedium", "UtmCampaign", "PageUrl", "Website"].includes(field.name));
+    let submissionToastTimer;
+
+    const showSubmissionToast = (message) => {
+        if (!submissionToast) return;
+        submissionToast.textContent = message;
+        submissionToast.classList.add("is-visible");
+        window.clearTimeout(submissionToastTimer);
+        submissionToastTimer = window.setTimeout(() => {
+            submissionToast.classList.remove("is-visible");
+        }, 6000);
+    };
     const utmFields = ["source", "medium", "campaign"];
 
     const setAttribution = () => {
@@ -202,10 +214,9 @@
                 form.reset();
                 setAttribution();
                 fields.forEach((field) => showError(field));
-                status.textContent = result.message || "Thanks! Your request was sent to our team. We'll be in touch soon.";
-                status.className = result.emailSent === false
-                    ? "lp-form-status is-warning"
-                    : "lp-form-status is-success";
+                status.textContent = "";
+                status.className = "lp-form-status";
+                showSubmissionToast(result.message || "Your request has been received. Our team will contact you shortly.");
                 sendAnalyticsEvent("demo_request");
                 return;
             }

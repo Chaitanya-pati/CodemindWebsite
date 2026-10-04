@@ -69,4 +69,5 @@ wwwroot/
 - The logistics form sends a team notification and a customer acknowledgment through GoDaddy Titan SMTP, configured with `TitanMail:Username` and `TitanMail:Password` in `appsettings.json`.
 - The home-page contact form also sends a team notification and customer acknowledgment through Titan SMTP. The team email uses the customer's address as Reply-To. Successful team notifications continue to be saved in `wwwroot/contacts.json`.
 - Both contact forms use server-checked honeypot fields and per-IP limits of five submissions per ten minutes. A filled honeypot receives a generic success response and does not send email.
+- Both forms queue email notifications in a bounded in-memory background queue and return success immediately after queueing; the server sends the team notification and customer acknowledgment afterward. Queued messages can be lost if the application stops before delivery, and submissions are rejected if the queue is full.
 - Run locally with `dotnet run --urls http://0.0.0.0:5000`.
