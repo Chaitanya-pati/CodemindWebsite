@@ -7,18 +7,15 @@ namespace Website.Controllers;
 
 public sealed class LogisticsController : Controller
 {
-    private readonly LogisticsLeadStore _leadStore;
     private readonly LogisticsLeadEmailSender _emailSender;
     private readonly IConfiguration _configuration;
     private readonly ILogger<LogisticsController> _logger;
 
     public LogisticsController(
-        LogisticsLeadStore leadStore,
         LogisticsLeadEmailSender emailSender,
         IConfiguration configuration,
         ILogger<LogisticsController> logger)
     {
-        _leadStore = leadStore;
         _emailSender = emailSender;
         _configuration = configuration;
         _logger = logger;
@@ -43,7 +40,7 @@ public sealed class LogisticsController : Controller
             return BadRequest(new { success = false, message = "Please check the form and try again." });
 
         if (!string.IsNullOrWhiteSpace(request.Website))
-            return Ok(new { success = true, message = "Thanks! Your request has been saved. You can also reach us through WhatsApp or email." });
+            return Ok(new { success = true, message = "Thanks! Your request has been received." });
 
         if (!Uri.TryCreate(request.PageUrl, UriKind.Absolute, out var pageUri)
             || (pageUri.Scheme != Uri.UriSchemeHttp && pageUri.Scheme != Uri.UriSchemeHttps))
@@ -56,20 +53,6 @@ public sealed class LogisticsController : Controller
 
         try
         {
-            await _leadStore.SaveAsync(request, cancellationToken);
-        }
-        catch (Exception exception) when (exception is Npgsql.NpgsqlException or InvalidOperationException)
-        {
-            _logger.LogError(exception, "Unable to save a logistics demo request.");
-            return StatusCode(StatusCodes.Status503ServiceUnavailable, new
-            {
-                success = false,
-                message = "We couldn't save your request right now. Please contact us by WhatsApp or email."
-            });
-        }
-
-        try
-        {
             var delivery = await _emailSender.SendNotificationsAsync(request, cancellationToken);
             var allEmailsSent = delivery.TeamNotified && delivery.CustomerAcknowledged;
             var emailMessage = allEmailsSent
@@ -77,12 +60,12 @@ public sealed class LogisticsController : Controller
                 : delivery.TeamNotified
                     ? "Your request was sent to our team, but we couldn't send the confirmation email. If you need a quick response, please contact us by WhatsApp or email."
                     : delivery.CustomerAcknowledged
-                        ? "Your request was saved and a confirmation email was sent, but our team notification could not be sent. If you need a quick response, please contact us by WhatsApp or email."
-                        : "Your request was saved, but email notifications could not be sent. If you need a quick response, please contact us by WhatsApp or email.";
+                        ? "We sent a confirmation email, but our team notification could not be delivered. Please contact us by WhatsApp or email so we can follow up."
+                        : "We couldn't send your request by email. Please try again or contact us by WhatsApp or email.";
 
             return Ok(new
             {
-                success = true,
+                success = delivery.TeamNotified,
                 emailSent = allEmailsSent,
                 message = emailMessage
             });
@@ -93,12 +76,12 @@ public sealed class LogisticsController : Controller
         }
         catch (Exception exception)
         {
-            _logger.LogError(exception, "The demo request was saved, but its email notification could not be sent.");
+            _logger.LogError(exception, "Unable to deliver logistics demo-request email notifications.");
             return Ok(new
             {
-                success = true,
+                success = false,
                 emailSent = false,
-                message = "Your request was saved, but our email notification could not be sent. If you need a quick response, please contact us by WhatsApp or email."
+                message = "We couldn't send your request right now. Please try again or contact us by WhatsApp or email."
             });
         }
     }

@@ -63,9 +63,8 @@ wwwroot/
 
 ## Logistics landing page
 - Open at `/logistics-software` or `/logistics`; the page has its own Razor view, stylesheet, and JavaScript, and does not use the site's shared layout.
-- Demo requests are validated by `Controllers/LogisticsController.cs` and stored in the Replit PostgreSQL `logistics_demo_requests` table through `Services/LogisticsLeadStore.cs`.
-- The database connection uses Replit's runtime-provided `DATABASE_URL` (or `PGHOST`, `PGDATABASE`, `PGUSER`, `PGPASSWORD`, and `PGPORT`). Do not add these managed values manually.
+- Demo requests are validated by `Controllers/LogisticsController.cs` and sent by email only; the application does not persist form details.
 - Set `Logistics:WhatsAppNumber` in `appsettings.json` to the WhatsApp number with country code and digits only; the current value is a placeholder.
-- Add `Analytics:Ga4MeasurementId` and/or `Analytics:MetaPixelId` to activate campaign tracking. The page emits `demo_request` after a saved request and `whatsapp_click` when a WhatsApp link is used.
-- No outbound email sender is configured in this project yet. Requests are stored in PostgreSQL; add an email provider before expecting sales inbox notifications.
+- Add `Analytics:Ga4MeasurementId` and/or `Analytics:MetaPixelId` to activate campaign tracking. The page emits `demo_request` after the team notification is sent and `whatsapp_click` when a WhatsApp link is used.
+- The logistics form sends a team notification and a customer acknowledgment through GoDaddy Titan SMTP, configured with `TitanMail:Username` and `TitanMail:Password` in `appsettings.json`.
 - Run locally with `dotnet run --urls http://0.0.0.0:5000`.

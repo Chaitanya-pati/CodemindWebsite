@@ -202,7 +202,7 @@
                 form.reset();
                 setAttribution();
                 fields.forEach((field) => showError(field));
-                status.textContent = result.message || "Thanks! Your request has been saved. You can also reach us through WhatsApp or email.";
+                status.textContent = result.message || "Thanks! Your request was sent to our team. We'll be in touch soon.";
                 status.className = result.emailSent === false
                     ? "lp-form-status is-warning"
                     : "lp-form-status is-success";

@@ -8,7 +8,6 @@ builder.WebHost.UseUrls("http://0.0.0.0:5000");
 builder.Services.AddControllersWithViews();
 builder.Services.AddHttpClient("Groq");
 builder.Services.AddSingleton<Website.Services.ChatbotService>();
-builder.Services.AddSingleton<Website.Services.LogisticsLeadStore>();
 builder.Services.AddSingleton<Website.Services.LogisticsLeadEmailSender>();
 builder.Services.AddRateLimiter(options =>
 {
