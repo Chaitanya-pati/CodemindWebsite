@@ -70,12 +70,21 @@ public sealed class LogisticsController : Controller
 
         try
         {
-            await _emailSender.SendAsync(request, cancellationToken);
+            var delivery = await _emailSender.SendNotificationsAsync(request, cancellationToken);
+            var allEmailsSent = delivery.TeamNotified && delivery.CustomerAcknowledged;
+            var emailMessage = allEmailsSent
+                ? "Thanks! Your request was sent to our team, and a confirmation email is on its way."
+                : delivery.TeamNotified
+                    ? "Your request was sent to our team, but we couldn't send the confirmation email. If you need a quick response, please contact us by WhatsApp or email."
+                    : delivery.CustomerAcknowledged
+                        ? "Your request was saved and a confirmation email was sent, but our team notification could not be sent. If you need a quick response, please contact us by WhatsApp or email."
+                        : "Your request was saved, but email notifications could not be sent. If you need a quick response, please contact us by WhatsApp or email.";
+
             return Ok(new
             {
                 success = true,
-                emailSent = true,
-                message = "Thanks! Your demo request was sent to our team. We'll be in touch soon."
+                emailSent = allEmailsSent,
+                message = emailMessage
             });
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
