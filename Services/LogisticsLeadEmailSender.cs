@@ -30,8 +30,6 @@ public sealed class LogisticsLeadEmailSender
     {
         var username = _configuration["TitanMail:Username"]?.Trim();
         var password = _configuration["TitanMail:Password"];
-        if (string.IsNullOrWhiteSpace(password))
-            password = Environment.GetEnvironmentVariable("TITAN_MAIL_PASSWORD");
 
         if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password))
         {
