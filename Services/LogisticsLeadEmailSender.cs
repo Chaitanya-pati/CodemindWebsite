@@ -151,20 +151,20 @@ public sealed class LogisticsLeadEmailSender
         var message = new MimeMessage();
         message.From.Add(MailboxAddress.Parse(mailbox));
         message.To.Add(MailboxAddress.Parse(lead.Email.Trim()));
-        message.Subject = "Thank you for contacting Corvend Services";
+        message.Subject = "Thank you for contacting CodeMind Software Solutions";
 
         var body = new BodyBuilder
         {
             TextBody = $"""
                 Hello {customerName},
 
-                Thank you for contacting Corvend Services. We’ve received your demo request, and our team will get back to you shortly.
+                Thank you for contacting CodeMind Software Solutions. We’ve received your demo request, and our team will get back to you shortly.
 
-                Thank you for choosing the Corvend Services solution. We look forward to speaking with you.
+                Thank you for choosing CodeMind Software Solutions. We look forward to speaking with you.
 
                 If you have any details to add, you can reply to this email.
 
-                Corvend Services Team
+                CodeMind Software Solutions Team
                 """,
             HtmlBody = $"""
                 <!doctype html>
@@ -173,7 +173,7 @@ public sealed class LogisticsLeadEmailSender
                     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:620px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden">
                         <tr>
                             <td style="padding:26px 32px;background:#0b1730;color:#ffffff">
-                                <div style="font-size:12px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;color:#f0bd4f">Corvend Services</div>
+                                <div style="font-size:12px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;color:#f0bd4f">CodeMind Software Solutions</div>
                                 <div style="margin-top:8px;font-size:13px;color:#c5ceda">LOGISTICS SOFTWARE SOLUTIONS</div>
                             </td>
                         </tr>
@@ -183,10 +183,10 @@ public sealed class LogisticsLeadEmailSender
                                 <h1 style="margin:0 0 20px;font-size:27px;line-height:1.25;color:#102033">Thank you for contacting us, {WebUtility.HtmlEncode(customerName)}.</h1>
                                 <p style="margin:0 0 16px;font-size:16px;line-height:1.65;color:#435166">We’ve received your request. Our team will get back to you shortly.</p>
                                 <div style="margin:24px 0;padding:18px 20px;border-left:3px solid #eab543;background:#fff8e8;color:#39465a;font-size:15px;line-height:1.6">
-                                    Thank you for choosing the <strong>Corvend Services solution</strong>. We look forward to speaking with you.
+                                    Thank you for choosing <strong>CodeMind Software Solutions</strong>. We look forward to speaking with you.
                                 </div>
                                 <p style="margin:0;font-size:14px;line-height:1.6;color:#64748b">If you have any details to add, simply reply to this email.</p>
-                                <p style="margin:26px 0 0;font-size:15px;line-height:1.6;color:#102033">Warm regards,<br><strong>Corvend Services Team</strong></p>
+                                <p style="margin:26px 0 0;font-size:15px;line-height:1.6;color:#102033">Warm regards,<br><strong>CodeMind Software Solutions Team</strong></p>
                             </td>
                         </tr>
                         <tr>
