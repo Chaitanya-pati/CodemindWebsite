@@ -8,6 +8,9 @@ namespace Website.Services;
 
 public sealed class LogisticsLeadEmailSender
 {
+    private const string SmtpHost = "smtpout.secureserver.net";
+    private const int SmtpPort = 465;
+
     private readonly IConfiguration _configuration;
 
     public LogisticsLeadEmailSender(IConfiguration configuration)
@@ -17,47 +20,20 @@ public sealed class LogisticsLeadEmailSender
 
     public async Task SendAsync(LogisticsLeadRequest lead, CancellationToken cancellationToken)
     {
-        var host = _configuration["TitanMail:Host"]?.Trim();
-        if (string.IsNullOrWhiteSpace(host))
-            host = "smtpout.secureserver.net";
-
-        var port = _configuration.GetValue<int?>("TitanMail:Port") ?? 465;
         var username = _configuration["TitanMail:Username"]?.Trim();
         var password = _configuration["TitanMail:Password"];
         if (string.IsNullOrWhiteSpace(password))
             password = Environment.GetEnvironmentVariable("TITAN_MAIL_PASSWORD");
-        var fromEmail = _configuration["TitanMail:FromEmail"]?.Trim();
-        if (string.IsNullOrWhiteSpace(fromEmail))
-            fromEmail = username;
 
-        var toEmail = _configuration["TitanMail:ToEmail"]?.Trim();
-        if (string.IsNullOrWhiteSpace(toEmail))
-            toEmail = _configuration["Logistics:ContactEmail"]?.Trim();
-        if (string.IsNullOrWhiteSpace(toEmail))
-            toEmail = "contact@codemindsoftware.com";
-
-        var fromName = _configuration["TitanMail:FromName"]?.Trim();
-        if (string.IsNullOrWhiteSpace(fromName))
-            fromName = "CodeMind Software Solutions";
-
-        if (string.IsNullOrWhiteSpace(username)
-            || string.IsNullOrWhiteSpace(password)
-            || string.IsNullOrWhiteSpace(fromEmail))
+        if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password))
         {
             throw new InvalidOperationException(
-                "Titan Mail SMTP is not configured. Set TitanMail:Username and TitanMail:Password; TitanMail:FromEmail defaults to the username.");
+                "Titan Mail SMTP is not configured. Set TitanMail:Username and TitanMail:Password.");
         }
 
-        var secureSocketOptions = port switch
-        {
-            465 => SecureSocketOptions.SslOnConnect,
-            587 => SecureSocketOptions.StartTls,
-            _ => throw new InvalidOperationException("TitanMail:Port must be 465 (SSL) or 587 (STARTTLS).")
-        };
-
         var message = new MimeMessage();
-        message.From.Add(new MailboxAddress(fromName, fromEmail));
-        message.To.Add(MailboxAddress.Parse(toEmail));
+        message.From.Add(MailboxAddress.Parse(username));
+        message.To.Add(MailboxAddress.Parse(username));
         message.ReplyTo.Add(MailboxAddress.Parse(lead.Email.Trim()));
 
         var companyForSubject = lead.CompanyName.Trim().Replace('\r', ' ').Replace('\n', ' ');
@@ -114,7 +90,7 @@ public sealed class LogisticsLeadEmailSender
             Timeout = 30_000
         };
 
-        await client.ConnectAsync(host, port, secureSocketOptions, cancellationToken);
+        await client.ConnectAsync(SmtpHost, SmtpPort, SecureSocketOptions.SslOnConnect, cancellationToken);
         await client.AuthenticateAsync(username, password, cancellationToken);
         await client.SendAsync(message, cancellationToken);
         await client.DisconnectAsync(true, cancellationToken);

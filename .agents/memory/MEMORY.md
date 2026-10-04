@@ -1,0 +1,1 @@
+- [Titan Mail notifications](titan-mail-notifications.md) — keep configuration to the mailbox username and password; use the lead's email as Reply-To.
