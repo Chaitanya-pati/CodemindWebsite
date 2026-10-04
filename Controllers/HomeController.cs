@@ -4,6 +4,7 @@ using Website.Models;
 using Website.Services;
 using System.Text.Json;
 using System.Text;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Website.Controllers
 {
@@ -13,11 +14,16 @@ namespace Website.Controllers
         private readonly string _contactDataPath;
         private readonly string _emailLeadDataPath;
         private readonly ChatbotService _chatbot;
+        private readonly ContactEmailSender _contactEmailSender;
 
-        public HomeController(ILogger<HomeController> logger, ChatbotService chatbot)
+        public HomeController(
+            ILogger<HomeController> logger,
+            ChatbotService chatbot,
+            ContactEmailSender contactEmailSender)
         {
             _logger = logger;
             _chatbot = chatbot;
+            _contactEmailSender = contactEmailSender;
             _contactDataPath = Path.Combine("wwwroot", "contacts.json");
             _emailLeadDataPath = Path.Combine(AppContext.BaseDirectory, "App_Data", "email-leads.json");
         }
@@ -25,9 +31,63 @@ namespace Website.Controllers
         public IActionResult Index() => View();
 
         [HttpPost]
-        public IActionResult Contact([FromBody] ContactFormModel model)
+        [EnableRateLimiting("home-contact")]
+        public async Task<IActionResult> Contact(
+            [FromBody] ContactFormModel? model,
+            CancellationToken cancellationToken)
         {
-            if (ModelState.IsValid)
+            if (model is null)
+                return BadRequest(new { success = false, message = "Please check the form and try again." });
+
+            // Return the same response as a successful submission so bots cannot detect the trap.
+            if (!string.IsNullOrWhiteSpace(model.Website))
+                return Ok(new { success = true, message = "Thanks! Your message has been received." });
+
+            if (!ModelState.IsValid)
+                return ValidationProblem(ModelState);
+
+            try
+            {
+                var delivery = await _contactEmailSender.SendNotificationsAsync(model, cancellationToken);
+                if (!delivery.TeamNotified)
+                {
+                    return Ok(new
+                    {
+                        success = false,
+                        emailSent = false,
+                        message = "We couldn't send your message right now. Please try again or contact us directly."
+                    });
+                }
+
+                SaveContact(model);
+                return Ok(new
+                {
+                    success = true,
+                    emailSent = delivery.CustomerAcknowledged,
+                    message = delivery.CustomerAcknowledged
+                        ? "Thanks! Your message was sent to our team, and a confirmation email is on its way."
+                        : "Your message was sent to our team, but we couldn't send the confirmation email."
+                });
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception exception)
+            {
+                _logger.LogError(exception, "Unable to deliver home-page contact email notifications.");
+                return Ok(new
+                {
+                    success = false,
+                    emailSent = false,
+                    message = "We couldn't send your message right now. Please try again or contact us directly."
+                });
+            }
+        }
+
+        private void SaveContact(ContactFormModel model)
+        {
+            try
             {
                 List<ContactFormModel> contacts = new();
                 if (System.IO.File.Exists(_contactDataPath))
@@ -36,12 +96,15 @@ namespace Website.Controllers
                     if (!string.IsNullOrWhiteSpace(json))
                         contacts = JsonSerializer.Deserialize<List<ContactFormModel>>(json) ?? new();
                 }
+
                 contacts.Add(model);
                 var updatedJson = JsonSerializer.Serialize(contacts, new JsonSerializerOptions { WriteIndented = true });
                 System.IO.File.WriteAllText(_contactDataPath, updatedJson, Encoding.UTF8);
-                return Json(new { success = true });
             }
-            return BadRequest(ModelState);
+            catch (Exception exception)
+            {
+                _logger.LogWarning(exception, "The contact message was emailed, but could not be saved to the local contact file.");
+            }
         }
 
         [HttpPost]

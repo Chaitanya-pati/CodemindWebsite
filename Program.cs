@@ -9,8 +9,20 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddHttpClient("Groq");
 builder.Services.AddSingleton<Website.Services.ChatbotService>();
 builder.Services.AddSingleton<Website.Services.LogisticsLeadEmailSender>();
+builder.Services.AddSingleton<Website.Services.ContactEmailSender>();
 builder.Services.AddRateLimiter(options =>
 {
+    options.AddPolicy("home-contact", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 5,
+                Window = TimeSpan.FromMinutes(10),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
+
     options.AddPolicy("logistics-contact", context =>
         RateLimitPartition.GetFixedWindowLimiter(
             partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "unknown",

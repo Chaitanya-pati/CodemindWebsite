@@ -81,15 +81,20 @@
         else
         {
             <div class="contact-form">
-                <input id="contactName" class="form-control" placeholder="Your Name" required />
+                <div class="contact-honeypot" aria-hidden="true">
+                    <label for="contactWebsite">Leave this field empty</label>
+                    <input id="contactWebsite" name="Website" type="text" tabindex="-1" autocomplete="off" />
+                </div>
+                <input id="contactName" class="form-control" placeholder="Your Name" maxlength="160" autocomplete="name" required />
                 <span id="valName" class="text-danger"></span>
-                <input id="contactEmail" class="form-control" placeholder="Your Email" required />
+                <input id="contactEmail" class="form-control" type="email" placeholder="Your Email" maxlength="254" autocomplete="email" required />
                 <span id="valEmail" class="text-danger"></span>
-                <input id="contactPhone" class="form-control" placeholder="Your Phone (Optional)" />
+                <input id="contactPhone" class="form-control" type="tel" placeholder="Your Phone (Optional)" maxlength="32" autocomplete="tel" />
                 <span id="valPhone" class="text-danger"></span>
-                <textarea id="contactMessage" class="form-control" placeholder="Tell us about your project..." rows="4"></textarea>
+                <textarea id="contactMessage" class="form-control" placeholder="Tell us about your project..." rows="4" maxlength="4000" required></textarea>
                 <span id="valMessage" class="text-danger"></span>
                 <button id="sendContactBtn" type="button">Send Message</button>
+                <div id="contactFormStatus" role="status" aria-live="polite"></div>
             </div>
         }
     </div>

@@ -16,3 +16,23 @@ html {
 body {
   margin-bottom: 60px;
 }
+
+.contact-honeypot {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.contact-form-status {
+  margin-top: 0.75rem;
+}
+
+.contact-form-status.is-error {
+  color: #b42318;
+}
+
+.contact-form-status.is-success {
+  color: #18794e;
+}

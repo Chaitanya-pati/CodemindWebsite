@@ -2396,38 +2396,75 @@
     @section Scripts {
         <partial name="_ValidationScriptsPartial" />
         <script>
-        document.getElementById('sendContactBtn').addEventListener('click', function () {
+        document.getElementById('sendContactBtn').addEventListener('click', async function () {
+            var button = this;
+            var status = document.getElementById('contactFormStatus');
+            var fieldErrors = {
+                Name: document.getElementById('valName'),
+                Email: document.getElementById('valEmail'),
+                Phone: document.getElementById('valPhone'),
+                Message: document.getElementById('valMessage')
+            };
+            Object.values(fieldErrors).forEach(function (element) { element.textContent = ''; });
+            status.textContent = '';
+
             var data = {
                 Name: document.getElementById('contactName').value,
                 Email: document.getElementById('contactEmail').value,
                 Phone: document.getElementById('contactPhone').value,
-                Message: document.getElementById('contactMessage').value
+                Message: document.getElementById('contactMessage').value,
+                Website: document.getElementById('contactWebsite').value
             };
-            fetch('/Home/Contact', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json'
-                },
-                body: JSON.stringify(data)
-            })
-            .then(response => response.ok ? response.json() : Promise.reject(response))
-            .then(data => {
+
+            button.disabled = true;
+            button.setAttribute('aria-busy', 'true');
+            button.textContent = 'Sending…';
+
+            try {
+                var response = await fetch('/Home/Contact', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify(data)
+                });
+                var result = await response.json().catch(function () { return {}; });
+
+                if (!response.ok || !result.success) {
+                    var errors = result.errors || {};
+                    Object.keys(errors).forEach(function (key) {
+                        var field = key.split('.').pop();
+                        var target = fieldErrors[field];
+                        if (target && Array.isArray(errors[key])) {
+                            target.textContent = errors[key][0];
+                        }
+                    });
+                    status.textContent = result.message || 'We couldn’t send your message. Please check the form and try again.';
+                    status.className = 'contact-form-status is-error';
+                    return;
+                }
+
                 var toastEl = document.getElementById('successToast');
+                var toastBody = toastEl.querySelector('.toast-body');
+                if (toastBody) toastBody.textContent = result.message || 'Thanks for reaching out. Our team will get back to you shortly.';
                 var toast = new bootstrap.Toast(toastEl);
                 toast.show();
                 document.getElementById('contactName').value = '';
                 document.getElementById('contactEmail').value = '';
                 document.getElementById('contactPhone').value = '';
                 document.getElementById('contactMessage').value = '';
-                document.getElementById('valName').textContent = '';
-                document.getElementById('valEmail').textContent = '';
-                document.getElementById('valPhone').textContent = '';
-                document.getElementById('valMessage').textContent = '';
-            })
-            .catch(error => {
-                // Optionally show error toast or message
-            });
+                document.getElementById('contactWebsite').value = '';
+                status.textContent = result.message || 'Your message was sent.';
+                status.className = 'contact-form-status is-success';
+            } catch {
+                status.textContent = 'We couldn’t reach the server. Please try again or contact us directly.';
+                status.className = 'contact-form-status is-error';
+            } finally {
+                button.disabled = false;
+                button.removeAttribute('aria-busy');
+                button.textContent = 'Send Message';
+            }
         });
         </script>
     }

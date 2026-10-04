@@ -67,4 +67,6 @@ wwwroot/
 - Set `Logistics:WhatsAppNumber` in `appsettings.json` to the WhatsApp number with country code and digits only; the current value is a placeholder.
 - Add `Analytics:Ga4MeasurementId` and/or `Analytics:MetaPixelId` to activate campaign tracking. The page emits `demo_request` after the team notification is sent and `whatsapp_click` when a WhatsApp link is used.
 - The logistics form sends a team notification and a customer acknowledgment through GoDaddy Titan SMTP, configured with `TitanMail:Username` and `TitanMail:Password` in `appsettings.json`.
+- The home-page contact form also sends a team notification and customer acknowledgment through Titan SMTP. The team email uses the customer's address as Reply-To. Successful team notifications continue to be saved in `wwwroot/contacts.json`.
+- Both contact forms use server-checked honeypot fields and per-IP limits of five submissions per ten minutes. A filled honeypot receives a generic success response and does not send email.
 - Run locally with `dotnet run --urls http://0.0.0.0:5000`.
