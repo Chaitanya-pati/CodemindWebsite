@@ -8,15 +8,18 @@ namespace Website.Controllers;
 public sealed class LogisticsController : Controller
 {
     private readonly LogisticsLeadStore _leadStore;
+    private readonly LogisticsLeadEmailSender _emailSender;
     private readonly IConfiguration _configuration;
     private readonly ILogger<LogisticsController> _logger;
 
     public LogisticsController(
         LogisticsLeadStore leadStore,
+        LogisticsLeadEmailSender emailSender,
         IConfiguration configuration,
         ILogger<LogisticsController> logger)
     {
         _leadStore = leadStore;
+        _emailSender = emailSender;
         _configuration = configuration;
         _logger = logger;
     }
@@ -54,11 +57,6 @@ public sealed class LogisticsController : Controller
         try
         {
             await _leadStore.SaveAsync(request, cancellationToken);
-            return Ok(new
-            {
-                success = true,
-                message = "Thanks! Your request has been saved. You can also reach us through WhatsApp or email."
-            });
         }
         catch (Exception exception) when (exception is Npgsql.NpgsqlException or InvalidOperationException)
         {
@@ -67,6 +65,31 @@ public sealed class LogisticsController : Controller
             {
                 success = false,
                 message = "We couldn't save your request right now. Please contact us by WhatsApp or email."
+            });
+        }
+
+        try
+        {
+            await _emailSender.SendAsync(request, cancellationToken);
+            return Ok(new
+            {
+                success = true,
+                emailSent = true,
+                message = "Thanks! Your demo request was sent to our team. We'll be in touch soon."
+            });
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            _logger.LogError(exception, "The demo request was saved, but its email notification could not be sent.");
+            return Ok(new
+            {
+                success = true,
+                emailSent = false,
+                message = "Your request was saved, but our email notification could not be sent. If you need a quick response, please contact us by WhatsApp or email."
             });
         }
     }

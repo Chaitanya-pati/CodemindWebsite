@@ -203,7 +203,9 @@
                 setAttribution();
                 fields.forEach((field) => showError(field));
                 status.textContent = result.message || "Thanks! Your request has been saved. You can also reach us through WhatsApp or email.";
-                status.className = "lp-form-status is-success";
+                status.className = result.emailSent === false
+                    ? "lp-form-status is-warning"
+                    : "lp-form-status is-success";
                 sendAnalyticsEvent("demo_request");
                 return;
             }

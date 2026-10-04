@@ -697,3 +697,11 @@ body.lp-page {
     .lp-page .lp-hero h1 { font-size: 1.8rem; }
     .lp-page .lp-site-footer-form .lp-form-grid { grid-template-columns: 1fr; }
 }
+
+.lp-page .lp-form-status.is-warning {
+    padding: 12px 14px;
+    color: #8a651c;
+    background: #fbf0d4;
+    border: 1px solid rgba(234, 181, 67, .3);
+    border-radius: 7px;
+}
