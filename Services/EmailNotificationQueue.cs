@@ -5,7 +5,8 @@ namespace Website.Services;
 
 public sealed record EmailNotificationJob(
     ContactFormModel? Contact = null,
-    LogisticsLeadRequest? LogisticsLead = null);
+    LogisticsLeadRequest? LogisticsLead = null,
+    HomeCareLeadRequest? HomeCareLead = null);
 
 public sealed class EmailNotificationQueue
 {
@@ -52,6 +53,29 @@ public sealed class EmailNotificationQueue
         };
 
         return _channel.Writer.TryWrite(new EmailNotificationJob(LogisticsLead: snapshot));
+    }
+
+    public bool TryQueueHomeCareLead(HomeCareLeadRequest lead)
+    {
+        var snapshot = new HomeCareLeadRequest
+        {
+            FullName = lead.FullName,
+            Email = lead.Email,
+            CompanyName = lead.CompanyName,
+            JobTitle = lead.JobTitle,
+            Country = lead.Country,
+            AgencyType = lead.AgencyType,
+            CaregiverCount = lead.CaregiverCount,
+            MainChallenge = lead.MainChallenge,
+            Message = lead.Message,
+            UtmSource = lead.UtmSource,
+            UtmMedium = lead.UtmMedium,
+            UtmCampaign = lead.UtmCampaign,
+            PageUrl = lead.PageUrl,
+            Website = ""
+        };
+
+        return _channel.Writer.TryWrite(new EmailNotificationJob(HomeCareLead: snapshot));
     }
 
     public IAsyncEnumerable<EmailNotificationJob> ReadAllAsync(CancellationToken cancellationToken) =>

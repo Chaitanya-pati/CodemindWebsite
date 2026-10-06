@@ -3,6 +3,7 @@
     var isHomePage = string.Equals(requestPath, "/", StringComparison.OrdinalIgnoreCase)
         || string.Equals(requestPath, "/Home/Index", StringComparison.OrdinalIgnoreCase);
     var isLogisticsPage = requestPath.StartsWith("/logistics", StringComparison.OrdinalIgnoreCase);
+    var isHomeCarePage = requestPath.StartsWith("/home-care-software", StringComparison.OrdinalIgnoreCase);
     var sectionPrefix = isHomePage ? "#" : "/#";
 }
 
@@ -20,6 +21,17 @@
             <li><a href="#implementation">How it works</a></li>
             <li><a href="#capabilities">Features</a></li>
             <li><a href="#integrations">Integrations</a></li>
+            <li><a href="#faq">FAQ</a></li>
+        </ul>
+        <a class="lp-button lp-nav-cta" href="#contact" data-conversion-event="nav_demo_click">Book a demo <span aria-hidden="true">→</span></a>
+    }
+    else if (isHomeCarePage)
+    {
+        <ul class="nav-links" id="site-navigation-links" aria-label="Home care page navigation">
+            <li><a href="#workflow">How it works</a></li>
+            <li><a href="#features">Features</a></li>
+            <li><a href="#mobile-app">Caregiver app</a></li>
+            <li><a href="#implementation">Implementation</a></li>
             <li><a href="#faq">FAQ</a></li>
         </ul>
         <a class="lp-button lp-nav-cta" href="#contact" data-conversion-event="nav_demo_click">Book a demo <span aria-hidden="true">→</span></a>

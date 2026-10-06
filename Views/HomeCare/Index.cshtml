@@ -1,0 +1,424 @@
+@{
+    Layout = null;
+    var canonicalUrl = $"{Context.Request.Scheme}://{Context.Request.Host}/home-care-software";
+    var socialImageUrl = $"{Context.Request.Scheme}://{Context.Request.Host}/Image/CompanyLogo.png";
+    var ga4Id = ViewData["Ga4MeasurementId"]?.ToString() ?? "";
+    var metaPixelId = ViewData["MetaPixelId"]?.ToString() ?? "";
+    var contactEmail = ViewData["ContactEmail"]?.ToString() ?? "contact@codemindsoftware.com";
+}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Home Care Software for Agencies &amp; Senior Care Providers | CodeMind</title>
+    <meta name="description" content="Custom home care software for agencies and senior-care providers. Manage caregivers, clients, schedules, visits, attendance and operations in one connected platform.">
+    <meta name="author" content="CodeMind Software Solutions">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="@canonicalUrl">
+    <link rel="icon" type="image/png" href="/Image/CodemindProfileImg.png">
+    <link rel="apple-touch-icon" href="/Image/CodemindProfileImg.png">
+    <meta name="theme-color" content="#0b1d27">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Home Care Software for Agencies &amp; Senior Care Providers | CodeMind">
+    <meta property="og:description" content="Custom home care software for agencies and senior-care providers. Connect caregivers, clients, schedules, visits and operations.">
+    <meta property="og:url" content="@canonicalUrl">
+    <meta property="og:site_name" content="CodeMind Software Solutions">
+    <meta property="og:image" content="@socialImageUrl">
+    <meta property="og:image:alt" content="CodeMind Software Solutions">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Syne:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/home-care-landing.css" asp-append-version="true">
+    <script type="application/ld+json">
+        {
+          "@@context": "https://schema.org",
+          "@@graph": [
+            {
+              "@@type": "Organization",
+              "@@id": "@canonicalUrl#organization",
+              "name": "CodeMind Software Solutions",
+              "url": "@($"{Context.Request.Scheme}://{Context.Request.Host}/")"
+            },
+            {
+              "@@type": "Service",
+              "@@id": "@canonicalUrl#service",
+              "name": "Custom Home Care Management Software",
+              "serviceType": "Custom home-care software design and development",
+              "description": "Custom software scoped around home-care agency workflows for managing caregiver and client information, schedules, visits and operations.",
+              "provider": { "@@id": "@canonicalUrl#organization" },
+              "url": "@canonicalUrl"
+            },
+            {
+              "@@type": "FAQPage",
+              "@@id": "@canonicalUrl#faq",
+              "mainEntity": [
+                {
+                  "@@type": "Question",
+                  "name": "Is this an off-the-shelf home-care system or custom software?",
+                  "acceptedAnswer": { "@@type": "Answer", "text": "CodeMind scopes custom software around your agency's workflows and requirements. This page shows illustrative concepts, not a live off-the-shelf product." }
+                },
+                {
+                  "@@type": "Question",
+                  "name": "Can the software be customized around our agency's workflow?",
+                  "acceptedAnswer": { "@@type": "Answer", "text": "Yes. Discovery can map your roles, scheduling rules, visit steps, forms and reporting needs. The agreed scope determines what is built." }
+                },
+                {
+                  "@@type": "Question",
+                  "name": "Can caregivers use the platform from their phones?",
+                  "acceptedAnswer": { "@@type": "Answer", "text": "A mobile caregiver experience can be scoped around the tasks your team needs, such as viewing schedules, checking in and submitting visit updates." }
+                },
+                {
+                  "@@type": "Question",
+                  "name": "Can we manage multiple branches?",
+                  "acceptedAnswer": { "@@type": "Answer", "text": "Branch-level operations and central reporting can be discussed during discovery. The access model and features are defined for the project." }
+                },
+                {
+                  "@@type": "Question",
+                  "name": "Can you integrate with our existing systems?",
+                  "acceptedAnswer": { "@@type": "Answer", "text": "Potential integrations are assessed during discovery. Feasibility depends on the systems, interfaces and access available." }
+                },
+                {
+                  "@@type": "Question",
+                  "name": "How long does implementation take?",
+                  "acceptedAnswer": { "@@type": "Answer", "text": "Timing depends on workflows, data, integrations and testing needs. A phased plan is defined after discovery rather than quoting a universal timeline." }
+                },
+                {
+                  "@@type": "Question",
+                  "name": "Do you work with care businesses outside India?",
+                  "acceptedAnswer": { "@@type": "Answer", "text": "CodeMind is based in India. Discovery and product reviews can be held online; communication, delivery and support arrangements are agreed during project scoping." }
+                }
+              ]
+            }
+          ]
+        }
+    </script>
+</head>
+<body class="lp-page hc-page" data-ga4-id="@ga4Id" data-meta-pixel-id="@metaPixelId">
+    <a class="lp-skip-link" href="#main">Skip to content</a>
+    @await Html.PartialAsync("_SiteNavigation")
+
+    <main id="main">
+        <section class="hc-hero" aria-labelledby="hero-title">
+            <div class="hc-container hc-hero-grid">
+                <div class="hc-hero-copy">
+                    <p class="hc-eyebrow"><span aria-hidden="true"></span> HOME-CARE OPERATIONS SOFTWARE</p>
+                    <h1 id="hero-title">Home care<br class="hc-title-break"> software<br class="hc-title-break"> <em>built around<br class="hc-title-break">your agency.</em></h1>
+                    <p class="hc-hero-lead">Manage caregivers, clients, schedules, visits and day-to-day operations from one connected platform—designed around the way your care business works.</p>
+                    <div class="hc-hero-actions">
+                        <a class="hc-button hc-button--mint" href="#contact" data-conversion-event="hero_demo_click">Book a personalized demo <span aria-hidden="true">→</span></a>
+                        <a class="hc-text-link hc-hero-secondary" href="#workflow" data-conversion-event="hero_how_it_works_click">See how it works <span aria-hidden="true">↓</span></a>
+                    </div>
+                    <p class="hc-demo-note"><span aria-hidden="true">✓</span> 30-minute personalized walkthrough · No obligation</p>
+                    <p class="hc-audience-note">Designed for home-care agencies, senior-care providers and growing care businesses.</p>
+                    <div class="hc-hero-values" aria-label="Platform principles">
+                        <span><i aria-hidden="true">01</i> Your caregivers</span>
+                        <span><i aria-hidden="true">02</i> Your clients</span>
+                        <span><i aria-hidden="true">03</i> Your workflow</span>
+                    </div>
+                </div>
+
+                <div class="hc-hero-product" aria-label="Illustrative home-care operations dashboard concept">
+                    <div class="hc-product-halo"></div>
+                    <div class="hc-dash-window">
+                        <div class="hc-window-top">
+                            <span class="hc-window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                            <span class="hc-window-label">CARE OPERATIONS</span>
+                            <span class="hc-sample-tag"><i></i> ILLUSTRATIVE</span>
+                        </div>
+                        <div class="hc-dash-content">
+                            <div class="hc-dash-head">
+                                <div><small>MONDAY · SAMPLE WORKSPACE</small><h2>Good morning, Alex</h2></div>
+                                <span class="hc-dash-avatar" aria-hidden="true">A</span>
+                            </div>
+                            <div class="hc-metric-grid">
+                                <div class="hc-metric"><span>ACTIVE CLIENTS</span><strong>248</strong><small>Example data</small></div>
+                                <div class="hc-metric"><span>CARE TEAM</span><strong>126</strong><small>Example data</small></div>
+                                <div class="hc-metric"><span>TODAY'S VISITS</span><strong>87</strong><small>Example data</small></div>
+                                <div class="hc-metric hc-metric--attention"><span>TO REVIEW</span><strong>12</strong><small>Example actions</small></div>
+                            </div>
+                            <div class="hc-dash-lower">
+                                <div class="hc-visit-panel">
+                                    <div class="hc-panel-heading"><strong>Today's visits</strong><span>Sample schedule</span></div>
+                                    <article class="hc-visit-row">
+                                        <time>09:00</time><span class="hc-visit-dot hc-visit-dot--done"></span>
+                                        <div><strong>Maria Johnson</strong><small>Sarah · Personal care</small></div><span class="hc-visit-status">Completed</span>
+                                    </article>
+                                    <article class="hc-visit-row">
+                                        <time>11:30</time><span class="hc-visit-dot hc-visit-dot--next"></span>
+                                        <div><strong>Robert Williams</strong><small>James · Companion visit</small></div><span class="hc-visit-status hc-status--upcoming">Upcoming</span>
+                                    </article>
+                                    <article class="hc-visit-row">
+                                        <time>13:00</time><span class="hc-visit-dot hc-visit-dot--later"></span>
+                                        <div><strong>Elena Brooks</strong><small>Amira · Home support</small></div><span class="hc-visit-status hc-status--upcoming">Upcoming</span>
+                                    </article>
+                                </div>
+                                <aside class="hc-team-panel">
+                                    <div class="hc-panel-heading"><strong>Team availability</strong><span>Example</span></div>
+                                    <div class="hc-availability"><span class="hc-person-avatar hc-avatar--coral">S</span><div><strong>Sarah</strong><small>Assigned · 4 visits</small></div><i class="hc-availability-dot"></i></div>
+                                    <div class="hc-availability"><span class="hc-person-avatar hc-avatar--blue">J</span><div><strong>James</strong><small>Available · Example</small></div><i class="hc-availability-dot hc-dot--open"></i></div>
+                                    <div class="hc-availability"><span class="hc-person-avatar hc-avatar--gold">A</span><div><strong>Amira</strong><small>Assigned · 3 visits</small></div><i class="hc-availability-dot"></i></div>
+                                </aside>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="hc-concept-note">Illustrative product concept · Sample names and figures only</p>
+                </div>
+            </div>
+            <div class="hc-hero-bottom hc-container"><span>WORKFLOW-LED DESIGN</span><i></i><span>CONNECTED OPERATIONS</span><i></i><span>PHASED DELIVERY</span></div>
+        </section>
+
+        <section class="hc-problem hc-section" aria-labelledby="problem-title">
+            <div class="hc-container">
+                <div class="hc-heading hc-heading--center">
+                    <p class="hc-kicker">THE DAY-TO-DAY REALITY</p>
+                    <h2 id="problem-title">Still coordinating care across <em>spreadsheets, calls and messages?</em></h2>
+                    <p>When schedules and client details live in separate places, keeping the whole team aligned takes extra effort.</p>
+                </div>
+                <div class="hc-problem-grid">
+                    <article><span>01</span><p>Reworking caregiver schedules when a shift changes</p></article>
+                    <article><span>02</span><p>Calling around to find who is available</p></article>
+                    <article><span>03</span><p>Piecing together visit and attendance records</p></article>
+                    <article><span>04</span><p>Searching several files for the latest client details</p></article>
+                    <article><span>05</span><p>Preparing billing and reports from manual records</p></article>
+                    <article><span>06</span><p>Keeping families and coordinators informed</p></article>
+                </div>
+                <p class="hc-problem-close">Your team deserves a clearer view of the work.</p>
+            </div>
+        </section>
+
+        <section class="hc-workflow hc-section" id="workflow" aria-labelledby="workflow-title">
+            <div class="hc-container">
+                <div class="hc-heading hc-heading--center">
+                    <p class="hc-kicker">FROM INQUIRY TO FOLLOW-UP</p>
+                    <h2 id="workflow-title">One connected view of <em>your care operations.</em></h2>
+                    <p>Bring the people, handoffs and records together in a process mapped to your agency.</p>
+                </div>
+                <ol class="hc-flow" aria-label="Example home-care operations workflow">
+                    <li><span>01</span><strong>Client inquiry</strong></li>
+                    <li><span>02</span><strong>Service setup</strong></li>
+                    <li><span>03</span><strong>Caregiver match</strong></li>
+                    <li><span>04</span><strong>Schedule</strong></li>
+                    <li><span>05</span><strong>Visit &amp; attendance</strong></li>
+                    <li><span>06</span><strong>Records &amp; reports</strong></li>
+                </ol>
+                <div class="hc-workflow-note"><span aria-hidden="true">↗</span><p><strong>Every agency has its own process.</strong> We map your roles, schedules, service steps and reporting needs before defining what the platform should do.</p><a href="#contact" data-conversion-event="workflow_demo_click">Discuss your workflow <b aria-hidden="true">→</b></a></div>
+            </div>
+        </section>
+
+        <section class="hc-audience hc-section" aria-labelledby="audience-title">
+            <div class="hc-container">
+                <div class="hc-heading hc-heading--center">
+                    <p class="hc-kicker">WHO IT'S FOR</p>
+                    <h2 id="audience-title">Built for growing <em>care businesses.</em></h2>
+                    <p>Start with the type of care operation you run. Shape the software around the work your team does.</p>
+                </div>
+                <div class="hc-audience-grid">
+                    <article><span class="hc-audience-icon">HC</span><h3>Home-care agencies</h3><p>Coordinate clients, caregivers, visits, schedules and day-to-day operations.</p></article>
+                    <article><span class="hc-audience-icon hc-icon-coral">SC</span><h3>Senior-care providers</h3><p>Bring service information and operational visibility into a connected workflow.</p></article>
+                    <article><span class="hc-audience-icon hc-icon-blue">PD</span><h3>Private duty care</h3><p>Organize recurring visits, caregiver assignments and client details.</p></article>
+                    <article><span class="hc-audience-icon hc-icon-gold">CA</span><h3>Caregiver staffing</h3><p>Track availability, assignments and attendance around your staffing process.</p></article>
+                    <article><span class="hc-audience-icon hc-icon-lilac">MB</span><h3>Multi-branch organizations</h3><p>Discuss branch-level operations and central administration for your organization.</p></article>
+                </div>
+            </div>
+        </section>
+
+        <section class="hc-features hc-section" id="features" aria-labelledby="features-title">
+            <div class="hc-container">
+                <div class="hc-heading hc-heading--center">
+                    <p class="hc-kicker">A PLATFORM SHAPED AROUND YOUR TEAM</p>
+                    <h2 id="features-title">The tools your team needs <em>to run the business.</em></h2>
+                    <p>These are capabilities we can discuss and scope for a custom platform—not a claim that a packaged product is already live.</p>
+                </div>
+                <div class="hc-feature-grid">
+                    <article><span class="hc-feature-symbol">01</span><h3>Caregiver management</h3><p>Plan for caregiver profiles, skills, availability, assignments, attendance and work history.</p><small>PEOPLE · AVAILABILITY · ASSIGNMENTS</small></article>
+                    <article><span class="hc-feature-symbol hc-symbol-coral">02</span><h3>Client management</h3><p>Organize contact details, service requirements, assigned caregivers, visit history and records.</p><small>CLIENTS · SERVICES · HISTORY</small></article>
+                    <article><span class="hc-feature-symbol hc-symbol-blue">03</span><h3>Scheduling &amp; shifts</h3><p>Scope recurring or one-time visits, changes, availability and schedule-conflict workflows.</p><small>RECURRING · CHANGES · CONFLICTS</small></article>
+                    <article><span class="hc-feature-symbol hc-symbol-gold">04</span><h3>Visits &amp; attendance</h3><p>Discuss check-in/out, visit records, duration and exception alerts for your operation.</p><small>VISITS · ATTENDANCE · EXCEPTIONS</small></article>
+                    <article><span class="hc-feature-symbol hc-symbol-lilac">05</span><h3>Family communication</h3><p>Map appointment updates, messages or family access around your communication needs.</p><small>UPDATES · MESSAGES · ACCESS</small></article>
+                    <article><span class="hc-feature-symbol hc-symbol-green">06</span><h3>Reports &amp; oversight</h3><p>Shape views for visits, attendance, caregiver utilization, client activity and branches.</p><small>ACTIVITY · UTILIZATION · BRANCHES</small></article>
+                    <article><span class="hc-feature-symbol hc-symbol-blue">07</span><h3>Billing &amp; payroll preparation</h3><p>Use agreed operational records to support hours calculation and billing preparation.</p><small>HOURS · VISIT RECORDS · REPORTS</small></article>
+                    <article><span class="hc-feature-symbol hc-symbol-coral">08</span><h3>Roles &amp; workflows</h3><p>Define responsibilities, approvals and information access for coordinators, managers and care teams.</p><small>ROLES · FORMS · HANDOFFS</small></article>
+                </div>
+            </div>
+        </section>
+
+        <section class="hc-mobile hc-section" id="mobile-app" aria-labelledby="mobile-title">
+            <div class="hc-container hc-mobile-layout">
+                <div class="hc-mobile-copy">
+                    <p class="hc-kicker">MADE FOR THE PEOPLE IN THE FIELD</p>
+                    <h2 id="mobile-title">Give caregivers a <em>simple mobile experience.</em></h2>
+                    <p>Plan the mobile experience around the actions caregivers need on a shift, while coordinators keep a central view of schedules and updates.</p>
+                    <ul>
+                        <li><span aria-hidden="true">✓</span> View today's schedule and assigned clients</li>
+                        <li><span aria-hidden="true">✓</span> Check in or out of a visit, if in scope</li>
+                        <li><span aria-hidden="true">✓</span> Submit visit notes and updates</li>
+                        <li><span aria-hidden="true">✓</span> Receive schedule changes and notifications</li>
+                    </ul>
+                    <p class="hc-capability-caveat">Mobile screens shown are illustrative concepts. Features are defined during project discovery.</p>
+                    <a class="hc-inline-link" href="#contact" data-conversion-event="mobile_demo_click">Discuss a caregiver app <span aria-hidden="true">→</span></a>
+                </div>
+                <div class="hc-phone-scene" role="img" aria-label="Illustrative mobile caregiver app concept showing a sample schedule and visit check-in">
+                    <div class="hc-phone-glow"></div>
+                    <div class="hc-phone">
+                        <div class="hc-phone-notch"></div>
+                        <div class="hc-phone-top"><span>9:41</span><span aria-hidden="true">•••</span></div>
+                        <div class="hc-phone-user"><span class="hc-phone-avatar">S</span><span><small>MONDAY, MAY 20</small><strong>Hi, Sarah</strong></span><span class="hc-bell" aria-hidden="true">⌑</span></div>
+                        <div class="hc-phone-summary"><div><strong>4</strong><span>Visits today</span></div><div><strong>2</strong><span>Completed</span></div></div>
+                        <div class="hc-phone-section-title"><strong>Up next</strong><a href="#contact">View day</a></div>
+                        <article class="hc-phone-visit"><span class="hc-phone-time">11:30<br><small>AM</small></span><span class="hc-phone-line"></span><span class="hc-phone-visit-info"><strong>Robert Williams</strong><small>Companion visit · 60 min</small><small class="hc-phone-address">Client details · Example</small></span></article>
+                        <div class="hc-phone-action"><span class="hc-phone-location" aria-hidden="true">⌖</span><span><strong>Visit check-in</strong><small>Illustrative action</small></span><span class="hc-phone-arrow">→</span></div>
+                        <div class="hc-phone-bottom"><span>⌂<small>Today</small></span><span>▦<small>Schedule</small></span><span>◌<small>Updates</small></span><span>◎<small>Profile</small></span></div>
+                    </div>
+                    <span class="hc-phone-caption">CAREGIVER MOBILE CONCEPT</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="hc-scheduling hc-section" aria-labelledby="scheduling-title">
+            <div class="hc-container">
+                <div class="hc-heading hc-heading--center">
+                    <p class="hc-kicker">SCHEDULING THAT FITS YOUR RULES</p>
+                    <h2 id="scheduling-title">Make caregiver scheduling <em>easier to coordinate.</em></h2>
+                    <p>Consider caregiver availability, client needs and the changes your coordinators handle every day.</p>
+                </div>
+                <div class="hc-schedule-card">
+                    <div class="hc-calendar">
+                        <div class="hc-calendar-head"><div><small>ILLUSTRATIVE SCHEDULE</small><strong>Week at a glance</strong></div><span>‹ &nbsp; This week &nbsp; ›</span></div>
+                        <div class="hc-calendar-grid">
+                            <span></span><span>MON 20</span><span>TUE 21</span><span>WED 22</span><span>THU 23</span><span>FRI 24</span>
+                            <strong>Sarah</strong><i class="hc-shift hc-shift--mint">Personal care</i><i class="hc-shift hc-shift--blue">Companion</i><i class="hc-shift hc-shift--mint">Personal care</i><i class="hc-shift hc-shift--coral">Open shift</i><i class="hc-shift hc-shift--blue">Companion</i>
+                            <strong>James</strong><i class="hc-shift hc-shift--blue">Companion</i><i class="hc-shift hc-shift--mint">Home support</i><i class="hc-shift hc-shift--coral">Open shift</i><i class="hc-shift hc-shift--blue">Companion</i><i class="hc-shift hc-shift--mint">Home support</i>
+                            <strong>Amira</strong><i class="hc-shift hc-shift--gold">Home support</i><i class="hc-shift hc-shift--mint">Personal care</i><i class="hc-shift hc-shift--blue">Companion</i><i class="hc-shift hc-shift--mint">Personal care</i><i class="hc-shift hc-shift--gold">Home support</i>
+                        </div>
+                        <div class="hc-calendar-legend"><span><i class="hc-legend-mint"></i> Assigned visit</span><span><i class="hc-legend-coral"></i> Open shift · example</span></div>
+                    </div>
+                    <aside class="hc-schedule-aside"><span class="hc-aside-mark">↗</span><h3>From client need to visit record</h3><ol><li><b>01</b> Review client requirements</li><li><b>02</b> Match caregiver availability</li><li><b>03</b> Schedule and notify</li><li><b>04</b> Record visit and attendance</li></ol><p>Scheduling rules and notifications are scoped to your agency.</p></aside>
+                </div>
+            </div>
+        </section>
+
+        <section class="hc-custom hc-section" aria-labelledby="custom-title">
+            <div class="hc-container">
+                <div class="hc-custom-top">
+                    <div><p class="hc-kicker">CUSTOM SOFTWARE, NOT A FIXED TEMPLATE</p><h2 id="custom-title">Your care model.<br><em>Your rules. Your platform.</em></h2></div>
+                    <div><p>Every care organization operates differently. Your software should fit your processes instead of asking your team to work around someone else's system.</p><a class="hc-inline-link" href="#contact" data-conversion-event="customization_demo_click">Talk through your requirements <span aria-hidden="true">→</span></a></div>
+                </div>
+                <div class="hc-custom-grid">
+                    <article><span>01</span><h3>Scheduling</h3><p>Assignment rules, recurring visits and shift changes.</p></article>
+                    <article><span>02</span><h3>Roles &amp; access</h3><p>Views for administrators, managers, coordinators and caregivers.</p></article>
+                    <article><span>03</span><h3>Forms &amp; records</h3><p>Client onboarding, visit records, notes and internal forms.</p></article>
+                    <article><span>04</span><h3>Approvals &amp; alerts</h3><p>Notifications, escalations and exception-handling workflows.</p></article>
+                </div>
+            </div>
+        </section>
+
+        <section class="hc-multibranch hc-section" aria-labelledby="branch-title">
+            <div class="hc-container hc-branch-layout">
+                <div><p class="hc-kicker">FOR TEAMS WITH MORE THAN ONE LOCATION</p><h2 id="branch-title">Manage multiple branches <em>from one platform.</em></h2><p>Discuss how central administration, branch operations, user access and reporting should work for your organization.</p><a class="hc-button hc-button--dark" href="#contact" data-conversion-event="branch_demo_click">Plan your branch workflow <span aria-hidden="true">→</span></a></div>
+                <div class="hc-branch-diagram" role="img" aria-label="Illustrative diagram of a head office connected to three branch workspaces">
+                    <div class="hc-branch-head"><span>HEAD OFFICE</span><strong>Central oversight</strong></div>
+                    <div class="hc-branch-lines" aria-hidden="true"><i></i><i></i><i></i></div>
+                    <div class="hc-branch-cards"><article><span>01</span><strong>Branch A</strong><small>Example workspace</small></article><article><span>02</span><strong>Branch B</strong><small>Example workspace</small></article><article><span>03</span><strong>Branch C</strong><small>Example workspace</small></article></div>
+                    <p>Illustrative structure · Permissions and reports are scoped to your needs</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="hc-connect hc-section" id="integrations" aria-labelledby="connect-title">
+            <div class="hc-container hc-connect-layout">
+                <div><p class="hc-kicker">KEEP THE SYSTEMS THAT STILL WORK</p><h2 id="connect-title">You may not need to <em>replace everything.</em></h2><p>Where technically feasible, a custom platform can be planned around the tools and data your team already uses. We’ll review available interfaces, access and migration needs before agreeing scope.</p><a class="hc-inline-link" href="#contact" data-conversion-event="integration_demo_click">Discuss your integrations <span aria-hidden="true">→</span></a></div>
+                <div class="hc-connect-list" aria-label="Examples of systems to review during discovery"><span>Existing databases</span><span>Accounting systems</span><span>Payroll tools</span><span>Communication platforms</span><span>APIs &amp; data sources</span><p>Integration feasibility depends on the system, available interfaces and permissions.</p></div>
+            </div>
+        </section>
+
+        <section class="hc-implementation hc-section" id="implementation" aria-labelledby="implementation-title">
+            <div class="hc-container">
+                <div class="hc-heading hc-heading--center">
+                    <p class="hc-kicker">A CLEAR PATH FROM DISCOVERY TO LAUNCH</p>
+                    <h2 id="implementation-title">From your current workflow <em>to a care platform.</em></h2>
+                    <p>Make scope, decisions and responsibilities clear before development begins.</p>
+                </div>
+                <ol class="hc-steps">
+                    <li><span>01</span><div><h3>Discovery</h3><p>Understand your agency, team and operational needs.</p></div></li>
+                    <li><span>02</span><div><h3>Workflow mapping</h3><p>Map clients, caregivers, visits, schedules and reporting.</p></div></li>
+                    <li><span>03</span><div><h3>Prototype &amp; scope</h3><p>Review the proposed experience, priorities and project phases.</p></div></li>
+                    <li><span>04</span><div><h3>Development</h3><p>Build and review the agreed platform in structured phases.</p></div></li>
+                    <li><span>05</span><div><h3>Testing &amp; training</h3><p>Validate agreed workflows and plan team training.</p></div></li>
+                    <li><span>06</span><div><h3>Go-live &amp; support</h3><p>Agree deployment, documentation and ongoing support.</p></div></li>
+                </ol>
+            </div>
+        </section>
+
+        <section class="hc-international hc-section" aria-labelledby="international-title">
+            <div class="hc-container hc-international-panel">
+                <div><p class="hc-kicker">CODEMIND SOFTWARE SOLUTIONS · INDIA</p><h2 id="international-title">Built in India.<br><em>Designed to work worldwide.</em></h2></div>
+                <div><p>CodeMind is based in India. Discovery, product reviews and project conversations can happen online. Communication, documentation, training, deployment and support arrangements are agreed as part of the project scope.</p><div class="hc-delivery-points"><span>Remote discovery</span><span>Online product reviews</span><span>Structured communication</span><span>Training &amp; support planning</span></div></div>
+            </div>
+        </section>
+
+        <section class="hc-privacy hc-section" aria-labelledby="privacy-title">
+            <div class="hc-container hc-privacy-inner"><span class="hc-privacy-icon" aria-hidden="true">↗</span><div><p class="hc-kicker">SECURITY AND PRIVACY REQUIREMENTS</p><h2 id="privacy-title">Discuss sensitive operational needs early.</h2><p>Access controls, hosting, data handling and location-based attendance requirements should be reviewed during discovery. We do not claim healthcare regulatory certifications; requirements must be discussed and agreed for each project.</p></div><a class="hc-inline-link" href="#contact" data-conversion-event="security_demo_click">Discuss your requirements <span aria-hidden="true">→</span></a></div>
+        </section>
+
+        <section class="hc-faq hc-section" id="faq" aria-labelledby="faq-title">
+            <div class="hc-container hc-faq-layout">
+                <div class="hc-faq-intro"><p class="hc-kicker">GOOD QUESTIONS, CLEAR ANSWERS</p><h2 id="faq-title">Before you book <em>your demo.</em></h2><p>Bring the questions specific to your team and we can discuss what belongs in scope.</p><a class="hc-inline-link" href="#contact" data-conversion-event="faq_contact_click">Talk with our team <span aria-hidden="true">→</span></a></div>
+                <div class="hc-faq-list">
+                    <details><summary>Is this an off-the-shelf home-care system or custom software?</summary><p>CodeMind scopes custom software around your agency's workflows and requirements. This page shows illustrative concepts, not a live off-the-shelf product.</p></details>
+                    <details><summary>Can the software be customized around our agency's workflow?</summary><p>Yes. Discovery can map your roles, scheduling rules, visit steps, forms and reporting needs. The agreed scope determines what is built.</p></details>
+                    <details><summary>Can caregivers use the platform from their phones?</summary><p>A mobile caregiver experience can be scoped around the tasks your team needs, such as viewing schedules, checking in and submitting visit updates.</p></details>
+                    <details><summary>Can caregivers check in and out of visits?</summary><p>Visit check-in and check-out can be discussed as part of the workflow. Any location-based verification must be reviewed for your operational and legal requirements.</p></details>
+                    <details><summary>Can we manage recurring visits and multiple branches?</summary><p>Recurring visits, branch-level operations and central reporting can be discussed during discovery. The access model and features are defined for the project.</p></details>
+                    <details><summary>Can clients or family members have portal access?</summary><p>A client or family experience can be considered during scoping. The information, permissions and communication flows should be defined for your organization.</p></details>
+                    <details><summary>Can you migrate our existing spreadsheets or integrate our systems?</summary><p>We can review your data sources and potential integrations during discovery. Feasibility depends on data quality, system interfaces and available access.</p></details>
+                    <details><summary>How long does implementation take?</summary><p>Timing depends on workflows, data, integrations and testing needs. A phased plan is defined after discovery rather than quoting a universal timeline.</p></details>
+                    <details><summary>Do you provide training and ongoing support?</summary><p>Training, documentation and support arrangements are agreed as part of the project scope so responsibilities after launch are clear.</p></details>
+                    <details><summary>Do you work with care businesses outside India?</summary><p>CodeMind is based in India. Discovery and product reviews can be held online; communication, delivery and support arrangements are agreed during project scoping.</p></details>
+                    <details><summary>Can we discuss hosting, security requirements or an NDA?</summary><p>Yes. Raise your hosting, data handling, security or NDA requirements before sharing sensitive information. The team will confirm the project-specific approach with you.</p></details>
+                </div>
+            </div>
+        </section>
+
+        <section class="hc-final-cta" aria-labelledby="final-title">
+            <div class="hc-container hc-final-inner"><div><p class="hc-kicker">READY TO SIMPLIFY YOUR CARE OPERATIONS?</p><h2 id="final-title">See what a connected care platform <em>could look like for your team.</em></h2><p>Tell us how your agency works today. We’ll discuss the caregivers, clients, schedules and operations you want to bring together.</p></div><div class="hc-final-actions"><a class="hc-button hc-button--mint" href="#contact" data-conversion-event="final_demo_click">Book a personalized demo <span aria-hidden="true">→</span></a><a href="mailto:@contactEmail" data-conversion-event="email_click">Talk to our team</a></div></div>
+        </section>
+
+        <section class="hc-contact hc-section" id="contact" aria-labelledby="contact-title">
+            <div class="hc-container">
+                <div class="hc-contact-intro"><p class="hc-kicker">A PERSONALIZED WORKFLOW WALKTHROUGH</p><h2 id="contact-title">See how your care agency could work in <em>one connected platform.</em></h2><p>Share a little about your organization and what you want to improve. Our team will follow up to discuss a 30-minute walkthrough.</p></div>
+                <div class="hc-contact-card">
+                    <div class="hc-contact-aside"><span class="hc-contact-aside-label">LET'S START WITH YOUR OPERATION</span><h3>Your caregivers.<br>Your clients.<br><em>Your workflow.</em></h3><p>Tell us what your team is coordinating today and where you’d like more visibility.</p><div class="hc-contact-mail"><span aria-hidden="true">✉</span><a href="mailto:@contactEmail">@contactEmail</a></div><div class="hc-contact-promise"><span>✓</span><p>We’ll use your details to respond to this request and discuss your requirements.</p></div></div>
+                    <form id="home-care-lead-form" class="hc-form" novalidate>
+                        <div class="hc-form-heading"><div><h3>Request your personalized demo</h3><p>Required fields are marked with <span aria-hidden="true">*</span>.</p></div><span class="hc-form-step">01 <i>/</i> 01</span></div>
+                        <div class="hc-form-grid">
+                            <label class="hc-field"><span>Full name <b>*</b></span><input name="FullName" type="text" autocomplete="name" maxlength="160" placeholder="Your name" required></label>
+                            <label class="hc-field"><span>Work email <b>*</b></span><input name="Email" type="email" autocomplete="email" maxlength="254" placeholder="you@company.com" required></label>
+                            <label class="hc-field"><span>Company <b>*</b></span><input name="CompanyName" type="text" autocomplete="organization" maxlength="180" placeholder="Agency or organization" required></label>
+                            <label class="hc-field"><span>Job title <b>*</b></span><input name="JobTitle" type="text" autocomplete="organization-title" maxlength="120" placeholder="Your role" required></label>
+                            <label class="hc-field"><span>Country <b>*</b></span><input name="Country" type="text" autocomplete="country-name" list="hc-countries" maxlength="120" placeholder="Select or enter a country" required><datalist id="hc-countries"><option>United States</option><option>United Kingdom</option><option>Australia</option><option>Canada</option><option>Other</option></datalist></label>
+                            <label class="hc-field"><span>Agency type <b>*</b></span><select name="AgencyType" required><option value="">Choose an agency type</option><option>Home Care Agency</option><option>Senior Care</option><option>Private Duty Care</option><option>Caregiver Staffing</option><option>Assisted Living</option><option>Other</option></select></label>
+                            <label class="hc-field"><span>Number of caregivers <b>*</b></span><select name="CaregiverCount" required><option value="">Choose a range</option><option>1–25</option><option>26–50</option><option>51–100</option><option>101–250</option><option>250+</option></select></label>
+                            <label class="hc-field"><span>Main challenge <b>*</b></span><select name="MainChallenge" required><option value="">Choose a challenge</option><option>Scheduling</option><option>Caregiver Management</option><option>Attendance</option><option>Client Management</option><option>Visit Management</option><option>Billing</option><option>Family Communication</option><option>Reporting</option><option>Complete Platform</option><option>Other</option></select></label>
+                            <label class="hc-field hc-field--full"><span>Anything else you'd like us to know?</span><textarea name="Message" rows="4" maxlength="2000" placeholder="Optional: share the workflow or challenge you'd like to discuss."></textarea></label>
+                        </div>
+                        <label class="hc-honeypot" aria-hidden="true">Website<input name="Website" type="text" tabindex="-1" autocomplete="off"></label>
+                        <input type="hidden" name="UtmSource"><input type="hidden" name="UtmMedium"><input type="hidden" name="UtmCampaign"><input type="hidden" name="PageUrl">
+                        <div class="hc-submit-row"><button class="hc-button hc-button--mint hc-submit" type="submit">Book my personalized demo <span aria-hidden="true">→</span></button><p>30-minute walkthrough · No obligation<br><span>Your request is sent directly to the CodeMind team.</span></p></div>
+                        <p id="hc-form-status" class="hc-form-status" role="status" aria-live="polite"></p>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <footer class="hc-footer">
+            <div class="hc-container hc-footer-main"><a href="/" class="hc-footer-brand" aria-label="CodeMind Software Solutions home"><img src="/Image/CompanyLogo.png" alt="CodeMind Software Solutions" width="140" height="56"></a><p>Custom software shaped around the way your business works.</p><nav aria-label="Footer navigation"><a href="/">Home</a><a href="/logistics-software">Logistics software</a><a href="/Home/Privacy">Privacy policy</a><a href="mailto:@contactEmail">@contactEmail</a></nav></div>
+            <div class="hc-container hc-footer-bottom"><span>© @DateTime.Now.Year CodeMind Software Solutions. All rights reserved.</span><span>Built in India · Working with businesses worldwide</span></div>
+        </footer>
+    </main>
+
+    <nav class="hc-mobile-bar" aria-label="Quick action"><a class="hc-button hc-button--mint" href="#contact" data-conversion-event="mobile_demo_click">Book a demo <span aria-hidden="true">→</span></a></nav>
+    <script src="/js/home-care-landing.js" asp-append-version="true" defer></script>
+</body>
+</html>

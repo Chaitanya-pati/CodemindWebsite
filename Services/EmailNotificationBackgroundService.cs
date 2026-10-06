@@ -7,17 +7,20 @@ public sealed class EmailNotificationBackgroundService : BackgroundService
     private readonly EmailNotificationQueue _queue;
     private readonly ContactEmailSender _contactEmailSender;
     private readonly LogisticsLeadEmailSender _logisticsEmailSender;
+    private readonly HomeCareLeadEmailSender _homeCareEmailSender;
     private readonly ILogger<EmailNotificationBackgroundService> _logger;
 
     public EmailNotificationBackgroundService(
         EmailNotificationQueue queue,
         ContactEmailSender contactEmailSender,
         LogisticsLeadEmailSender logisticsEmailSender,
+        HomeCareLeadEmailSender homeCareEmailSender,
         ILogger<EmailNotificationBackgroundService> logger)
     {
         _queue = queue;
         _contactEmailSender = contactEmailSender;
         _logisticsEmailSender = logisticsEmailSender;
+        _homeCareEmailSender = homeCareEmailSender;
         _logger = logger;
     }
 
@@ -27,15 +30,20 @@ public sealed class EmailNotificationBackgroundService : BackgroundService
         {
             try
             {
-                if (job.Contact is not null && job.LogisticsLead is null)
+                if (job.Contact is not null && job.LogisticsLead is null && job.HomeCareLead is null)
                 {
                     var delivery = await _contactEmailSender.SendNotificationsAsync(job.Contact, stoppingToken);
                     LogDeliveryResult("home contact", delivery.TeamNotified, delivery.CustomerAcknowledged);
                 }
-                else if (job.LogisticsLead is not null && job.Contact is null)
+                else if (job.LogisticsLead is not null && job.Contact is null && job.HomeCareLead is null)
                 {
                     var delivery = await _logisticsEmailSender.SendNotificationsAsync(job.LogisticsLead, stoppingToken);
                     LogDeliveryResult("logistics demo request", delivery.TeamNotified, delivery.CustomerAcknowledged);
+                }
+                else if (job.HomeCareLead is not null && job.Contact is null && job.LogisticsLead is null)
+                {
+                    var delivery = await _homeCareEmailSender.SendNotificationsAsync(job.HomeCareLead, stoppingToken);
+                    LogDeliveryResult("home-care demo request", delivery.TeamNotified, delivery.CustomerAcknowledged);
                 }
                 else
                 {
