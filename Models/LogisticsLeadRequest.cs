@@ -13,7 +13,6 @@ public sealed class LogisticsLeadRequest
     [StringLength(254)]
     public string Email { get; set; } = "";
 
-    [Required(ErrorMessage = "Please enter your phone or WhatsApp number.")]
     [RegularExpression(@"^[+0-9() .-]{7,32}$", ErrorMessage = "Please enter a valid phone number.")]
     public string Phone { get; set; } = "";
 
@@ -21,16 +20,25 @@ public sealed class LogisticsLeadRequest
     [StringLength(180)]
     public string CompanyName { get; set; } = "";
 
+    [Required(ErrorMessage = "Please enter your job title.")]
+    [StringLength(120)]
+    public string JobTitle { get; set; } = "";
+
+    [Required(ErrorMessage = "Please enter your country.")]
+    [StringLength(120)]
+    public string Country { get; set; } = "";
+
     [Required(ErrorMessage = "Please choose your company type.")]
-    [RegularExpression(@"^(Freight Forwarder|3PL|Cold-Chain|Other)$", ErrorMessage = "Please choose a company type from the list.")]
+    [RegularExpression(@"^(Freight Forwarder|3PL|Transport / Fleet|Cold Chain|Other)$", ErrorMessage = "Please choose a company type from the list.")]
     public string CompanyType { get; set; } = "";
 
-    [Required(ErrorMessage = "Please choose what you are interested in.")]
-    [RegularExpression(@"^(A personalized demo|A custom quote|Just exploring)$", ErrorMessage = "Please choose an option from the list.")]
-    public string Interest { get; set; } = "";
-
+    [Required(ErrorMessage = "Please choose your main challenge.")]
+    [RegularExpression(@"^(Shipment tracking|Quotations|Documentation|Delivery management|Customer visibility|Reporting|Complete logistics platform|Other)$", ErrorMessage = "Please choose a challenge from the list.")]
     [StringLength(2000, ErrorMessage = "Please keep your challenge under 2,000 characters.")]
     public string Challenge { get; set; } = "";
+
+    [StringLength(2000, ErrorMessage = "Please keep your message under 2,000 characters.")]
+    public string Message { get; set; } = "";
 
     [StringLength(300)]
     public string UtmSource { get; set; } = "";

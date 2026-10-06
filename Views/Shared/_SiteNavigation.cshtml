@@ -12,17 +12,32 @@
             <img src="/Image/CompanyLogo.png" alt="CodeMind Software Solutions Logo — Custom Software Development Company in Bidar, Karnataka" width="150" height="150" />
         </a>
     </div>
-    <ul class="nav-links" id="site-navigation-links" role="menubar" aria-label="Site navigation">
-        <li role="none"><a href="@(sectionPrefix + "home")" role="menuitem">Home</a></li>
-        <li role="none"><a href="@(sectionPrefix + "services")" role="menuitem">Services</a></li>
-        <li role="none"><a href="@(sectionPrefix + "industries")" role="menuitem">Industries</a></li>
-        <li role="none">
-            <a href="/logistics-software" role="menuitem" aria-current="@(isLogisticsPage ? "page" : null)">Logistics</a>
-        </li>
-        <li role="none"><a href="@(sectionPrefix + "testimonials")" role="menuitem">Testimonials</a></li>
-        <li role="none"><a href="@(sectionPrefix + "faq")" role="menuitem">FAQ</a></li>
-        <li role="none"><a href="@(sectionPrefix + "contact")" role="menuitem">Contact</a></li>
-    </ul>
+    @if (isLogisticsPage)
+    {
+        <ul class="nav-links" id="site-navigation-links" aria-label="Logistics page navigation">
+            <li><a href="#workflow">Solutions</a></li>
+            <li><a href="#industries">Industries</a></li>
+            <li><a href="#implementation">How it works</a></li>
+            <li><a href="#capabilities">Features</a></li>
+            <li><a href="#integrations">Integrations</a></li>
+            <li><a href="#faq">FAQ</a></li>
+        </ul>
+        <a class="lp-button lp-nav-cta" href="#contact" data-conversion-event="nav_demo_click">Book a demo <span aria-hidden="true">→</span></a>
+    }
+    else
+    {
+        <ul class="nav-links" id="site-navigation-links" role="menubar" aria-label="Site navigation">
+            <li role="none"><a href="@(sectionPrefix + "home")" role="menuitem">Home</a></li>
+            <li role="none"><a href="@(sectionPrefix + "services")" role="menuitem">Services</a></li>
+            <li role="none"><a href="@(sectionPrefix + "industries")" role="menuitem">Industries</a></li>
+            <li role="none">
+                <a href="/logistics-software" role="menuitem">Logistics</a>
+            </li>
+            <li role="none"><a href="@(sectionPrefix + "testimonials")" role="menuitem">Testimonials</a></li>
+            <li role="none"><a href="@(sectionPrefix + "faq")" role="menuitem">FAQ</a></li>
+            <li role="none"><a href="@(sectionPrefix + "contact")" role="menuitem">Contact</a></li>
+        </ul>
+    }
     <button class="menu-toggle" type="button" aria-label="Toggle site navigation" aria-controls="site-navigation-links" aria-expanded="false">
         <span></span>
         <span></span>

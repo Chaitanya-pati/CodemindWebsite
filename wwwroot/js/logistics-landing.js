@@ -16,7 +16,15 @@
         menuToggle.addEventListener("click", () => {
             const isOpen = navbar.classList.toggle("active");
             menuToggle.setAttribute("aria-expanded", String(isOpen));
+            menuToggle.setAttribute("aria-label", isOpen ? "Close site navigation" : "Open site navigation");
             document.body.style.overflow = isOpen ? "hidden" : "";
+        });
+
+        document.addEventListener("keydown", (event) => {
+            if (event.key === "Escape" && navbar.classList.contains("active")) {
+                closeMenu();
+                menuToggle.focus();
+            }
         });
 
         navbar.querySelectorAll(".nav-links a").forEach((link) => {
@@ -35,6 +43,20 @@
     });
 
     if (!page || !form) return;
+
+    const mobileBar = document.querySelector(".lp-mobile-bar");
+    const scrollReadingTargets = [document.querySelector(".lp-faq"), document.getElementById("contact")].filter(Boolean);
+    if (mobileBar && scrollReadingTargets.length && "IntersectionObserver" in window) {
+        const activeReadingTargets = new Set();
+        const mobileBarObserver = new IntersectionObserver((entries) => {
+            entries.forEach((entry) => {
+                if (entry.isIntersecting) activeReadingTargets.add(entry.target);
+                else activeReadingTargets.delete(entry.target);
+            });
+            page.classList.toggle("lp-mobile-bar-suppressed", activeReadingTargets.size > 0);
+        }, { rootMargin: "-72px 0px -72px 0px", threshold: 0 });
+        scrollReadingTargets.forEach((target) => mobileBarObserver.observe(target));
+    }
 
     const status = document.getElementById("lp-form-status");
     const submissionToast = document.getElementById("lp-submit-toast");
@@ -78,14 +100,14 @@
         if (field.required && !value) {
             message = field.name === "FullName" ? "Please enter your full name."
                 : field.name === "Email" ? "Please enter your work email."
-                    : field.name === "Phone" ? "Please enter your phone or WhatsApp number."
-                        : field.name === "CompanyName" ? "Please enter your company name."
-                            : field.name === "CompanyType" ? "Please choose your company type."
-                                : "Please choose what you're interested in.";
+                    : field.name === "CompanyName" ? "Please enter your company name."
+                        : field.name === "JobTitle" ? "Please enter your job title."
+                            : field.name === "Country" ? "Please enter your country."
+                                : field.name === "CompanyType" ? "Please choose your company type."
+                                    : field.name === "Challenge" ? "Please choose your main challenge."
+                                        : "Please complete this field.";
         } else if (field.name === "Email" && value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
             message = "Please enter a valid email address.";
-        } else if (field.name === "Phone" && value && !/^[+0-9() .-]{7,32}$/.test(value)) {
-            message = "Please enter a valid phone number.";
         } else if (value.length > (field.maxLength > 0 ? field.maxLength : 2048)) {
             message = "Please shorten this field and try again.";
         }
@@ -106,6 +128,42 @@
         if (typeof window.fbq === "function") window.fbq("trackCustom", eventName);
         window.dispatchEvent(new CustomEvent("codemind:conversion", { detail: { name: eventName } }));
     };
+
+    let formOpenTracked = false;
+    form.addEventListener("focusin", () => {
+        if (formOpenTracked) return;
+        formOpenTracked = true;
+        sendAnalyticsEvent("demo_form_opened");
+    });
+
+    document.querySelectorAll("[data-conversion-event]").forEach((element) => {
+        element.addEventListener("click", () => sendAnalyticsEvent(element.dataset.conversionEvent));
+    });
+
+    document.querySelectorAll('a[href^="mailto:"]').forEach((link) => {
+        link.addEventListener("click", () => sendAnalyticsEvent("email_click"));
+    });
+    document.querySelectorAll('a[href^="tel:"]').forEach((link) => {
+        link.addEventListener("click", () => sendAnalyticsEvent("phone_click"));
+    });
+    document.querySelectorAll(".lp-faq details").forEach((item) => {
+        item.addEventListener("toggle", () => {
+            if (item.open) sendAnalyticsEvent("faq_interaction");
+        });
+    });
+
+    const trackedScrollDepths = new Set();
+    window.addEventListener("scroll", () => {
+        const scrollableHeight = document.documentElement.scrollHeight - window.innerHeight;
+        if (scrollableHeight <= 0) return;
+        const scrollDepth = Math.round((window.scrollY / scrollableHeight) * 100);
+        [25, 50, 75, 90].forEach((threshold) => {
+            if (scrollDepth >= threshold && !trackedScrollDepths.has(threshold)) {
+                trackedScrollDepths.add(threshold);
+                sendAnalyticsEvent(`scroll_${threshold}`);
+            }
+        });
+    }, { passive: true });
 
     if ("IntersectionObserver" in window && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
         page.classList.add("lp-motion-ready");
@@ -200,7 +258,7 @@
         const payload = Object.fromEntries(new FormData(form).entries());
         submitButton.disabled = true;
         submitButton.setAttribute("aria-busy", "true");
-        submitButton.innerHTML = 'Sending request <span aria-hidden="true">…</span>';
+         submitButton.innerHTML = 'Sending request <span aria-hidden="true">…</span>';
 
         try {
             const response = await fetch("/logistics/contact", {
@@ -243,7 +301,7 @@
         } finally {
             submitButton.disabled = false;
             submitButton.removeAttribute("aria-busy");
-            submitButton.innerHTML = 'Request My Demo <span aria-hidden="true">→</span>';
+            submitButton.innerHTML = 'Book my personalized demo <span aria-hidden="true">→</span>';
         }
     });
 })();

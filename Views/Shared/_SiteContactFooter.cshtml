@@ -9,15 +9,15 @@
 }
 
 <footer class="contact-section" id="contact" role="contentinfo" aria-labelledby="contact-heading">
-    <h2 class="section-title" id="contact-heading"><span>@(isLogisticsFooter ? "Talk logistics" : "Contact")</span>@(isLogisticsFooter ? " with us" : " Us")</h2>
+    <h2 class="section-title" id="contact-heading"><span>@(isLogisticsFooter ? "See your workflow" : "Contact")</span>@(isLogisticsFooter ? " in action" : " Us")</h2>
     <p class="section-subtitle">
         @(isLogisticsFooter
-            ? "Tell us how your logistics operation works. We’ll show you how software can make it simpler."
+            ? "Tell us how your logistics operation works. We’ll discuss how custom software could support your team."
             : "Ready to transform your business? Get in touch with us today for a free consultation.")
     </p>
     <div class="contact-container">
         <div class="contact-info">
-            <h3>Get in Touch</h3>
+                <h3>@(isLogisticsFooter ? "Talk with our team" : "Get in Touch")</h3>
             <address style="font-style:normal;">
                 <div class="contact-item">
                     <div class="contact-item-icon">
@@ -53,8 +53,8 @@
         @if (isLogisticsFooter)
         {
             <div class="lp-site-footer-form">
-                <h3>Tell us what you need.</h3>
-                <p>Share a few details so we can prepare a more useful conversation.</p>
+                <h3>Book your personalized demo.</h3>
+                <p>Share a few details so we can focus the conversation on your operation.</p>
                 <form class="lp-form" id="logistics-lead-form" novalidate>
                     <div class="lp-honeypot" aria-hidden="true"><label for="lp-website">Leave this field empty</label><input id="lp-website" type="text" name="Website" tabindex="-1" autocomplete="off"></div>
                     <input type="hidden" name="UtmSource">
@@ -62,17 +62,18 @@
                     <input type="hidden" name="UtmCampaign">
                     <input type="hidden" name="PageUrl">
                     <div class="lp-form-grid">
-                        <div class="lp-field"><label for="lp-full-name">Full Name <span>*</span></label><input id="lp-full-name" name="FullName" type="text" autocomplete="name" maxlength="160" placeholder="Your full name" required aria-describedby="error-FullName"><small class="lp-field-error" id="error-FullName" data-error-for="FullName" aria-live="polite"></small></div>
-                        <div class="lp-field"><label for="lp-email">Work Email <span>*</span></label><input id="lp-email" name="Email" type="email" autocomplete="email" maxlength="254" placeholder="you@company.com" required aria-describedby="error-Email"><small class="lp-field-error" id="error-Email" data-error-for="Email" aria-live="polite"></small></div>
-                        <div class="lp-field"><label for="lp-phone">Phone / WhatsApp <span>*</span></label><input id="lp-phone" name="Phone" type="tel" autocomplete="tel" maxlength="32" placeholder="+1 555 123 4567" required aria-describedby="error-Phone"><small class="lp-field-error" id="error-Phone" data-error-for="Phone" aria-live="polite"></small></div>
-                        <div class="lp-field"><label for="lp-company">Company Name <span>*</span></label><input id="lp-company" name="CompanyName" type="text" autocomplete="organization" maxlength="180" placeholder="Your company" required aria-describedby="error-CompanyName"><small class="lp-field-error" id="error-CompanyName" data-error-for="CompanyName" aria-live="polite"></small></div>
-                        <div class="lp-field"><label for="lp-company-type">Company Type <span>*</span></label><select id="lp-company-type" name="CompanyType" required aria-describedby="error-CompanyType"><option value="">Select company type</option><option>Freight Forwarder</option><option>3PL</option><option>Cold-Chain</option><option>Other</option></select><small class="lp-field-error" id="error-CompanyType" data-error-for="CompanyType" aria-live="polite"></small></div>
-                        <div class="lp-field"><label for="lp-interest">I'm interested in <span>*</span></label><select id="lp-interest" name="Interest" required aria-describedby="error-Interest"><option value="">Choose what you'd like to discuss</option><option>A personalized demo</option><option>A custom quote</option><option>Just exploring</option></select><small class="lp-field-error" id="error-Interest" data-error-for="Interest" aria-live="polite"></small></div>
-                        <div class="lp-field lp-field--full"><label for="lp-challenge">What's your biggest operational challenge? <span class="lp-optional">(optional)</span></label><textarea id="lp-challenge" name="Challenge" rows="3" maxlength="2000" placeholder="A little context helps us prepare a more useful conversation."></textarea><small class="lp-field-error" id="error-Challenge" data-error-for="Challenge" aria-live="polite"></small></div>
+                        <div class="lp-field"><label for="lp-full-name">Name <span>*</span></label><input id="lp-full-name" name="FullName" type="text" autocomplete="name" maxlength="160" placeholder="Your name" required aria-describedby="error-FullName"><small class="lp-field-error" id="error-FullName" data-error-for="FullName" aria-live="polite"></small></div>
+                        <div class="lp-field"><label for="lp-email">Work email <span>*</span></label><input id="lp-email" name="Email" type="email" autocomplete="email" maxlength="254" placeholder="you@company.com" required aria-describedby="error-Email"><small class="lp-field-error" id="error-Email" data-error-for="Email" aria-live="polite"></small></div>
+                        <div class="lp-field"><label for="lp-company">Company <span>*</span></label><input id="lp-company" name="CompanyName" type="text" autocomplete="organization" maxlength="180" placeholder="Your company" required aria-describedby="error-CompanyName"><small class="lp-field-error" id="error-CompanyName" data-error-for="CompanyName" aria-live="polite"></small></div>
+                        <div class="lp-field"><label for="lp-job-title">Job title <span>*</span></label><input id="lp-job-title" name="JobTitle" type="text" autocomplete="organization-title" maxlength="120" placeholder="e.g., Operations Manager" required aria-describedby="error-JobTitle"><small class="lp-field-error" id="error-JobTitle" data-error-for="JobTitle" aria-live="polite"></small></div>
+                        <div class="lp-field"><label for="lp-country">Country <span>*</span></label><input id="lp-country" name="Country" type="text" autocomplete="country-name" maxlength="120" placeholder="Your country" required aria-describedby="error-Country"><small class="lp-field-error" id="error-Country" data-error-for="Country" aria-live="polite"></small></div>
+                        <div class="lp-field"><label for="lp-company-type">Business type <span>*</span></label><select id="lp-company-type" name="CompanyType" required aria-describedby="error-CompanyType"><option value="">Select business type</option><option>Freight Forwarder</option><option>3PL</option><option>Transport / Fleet</option><option>Cold Chain</option><option>Other</option></select><small class="lp-field-error" id="error-CompanyType" data-error-for="CompanyType" aria-live="polite"></small></div>
+                        <div class="lp-field lp-field--full"><label for="lp-challenge">Main challenge <span>*</span></label><select id="lp-challenge" name="Challenge" required aria-describedby="error-Challenge"><option value="">Choose your main challenge</option><option>Shipment tracking</option><option>Quotations</option><option>Documentation</option><option>Delivery management</option><option>Customer visibility</option><option>Reporting</option><option>Complete logistics platform</option><option>Other</option></select><small class="lp-field-error" id="error-Challenge" data-error-for="Challenge" aria-live="polite"></small></div>
+                        <div class="lp-field lp-field--full"><label for="lp-message">Additional message <span class="lp-optional">(optional)</span></label><textarea id="lp-message" name="Message" rows="3" maxlength="2000" placeholder="Anything else we should know before the conversation?"></textarea><small class="lp-field-error" id="error-Message" data-error-for="Message" aria-live="polite"></small></div>
                     </div>
                     <div class="lp-submit-row">
-                        <button class="lp-button lp-submit-button" type="submit">Request My Demo <span aria-hidden="true">→</span></button>
-                        <p>No obligation. Your details are sent by email and are not stored on this site.</p>
+                        <button class="lp-button lp-submit-button" type="submit">Book my personalized demo <span aria-hidden="true">→</span></button>
+                        <p>30-minute walkthrough · No obligation. Your information is sent by email and not stored on this site.</p>
                     </div>
                     <div class="lp-form-status" id="lp-form-status" role="status" aria-live="polite"></div>
                 </form>
