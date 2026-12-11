@@ -1,0 +1,82 @@
+@model Website.Seo.InsightArticle
+@using Website.Seo
+@{
+    Layout = "_InnerLayout";
+}
+<div class="container">
+    <header class="page-hero">
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+            <ol>
+                <li><a href="/">Home</a></li>
+                <li><a href="/insights">Insights</a></li>
+                <li aria-current="page">@Model.H1</li>
+            </ol>
+        </nav>
+        <span class="eyebrow">Insight</span>
+        <h1>@Model.H1</h1>
+        <p class="lead">@Model.Summary</p>
+        <div class="article-meta">
+            <span>Published <time datetime="@Model.Published">@DateTime.Parse(Model.Published).ToString("d MMMM yyyy")</time></span>
+            <span>@Model.ReadMinutes minute read</span>
+            <span>By the CodeMind team</span>
+        </div>
+    </header>
+</div>
+
+<article class="section section--alt">
+    <div class="container">
+        <div class="article">
+            @foreach (var block in Model.Sections)
+            {
+                <h2>@block.Heading</h2>
+                @foreach (var paragraph in block.Paragraphs)
+                {
+                    <p>@Html.Raw(paragraph)</p>
+                }
+                @if (block.Bullets is not null)
+                {
+                    <ul>
+                        @foreach (var bullet in block.Bullets)
+                        {
+                            <li>@bullet</li>
+                        }
+                    </ul>
+                }
+            }
+        </div>
+    </div>
+</article>
+
+<section class="section" aria-labelledby="related-heading">
+    <div class="container">
+        <h2 class="section-heading" id="related-heading">Related pages</h2>
+        <ul class="related">
+            @foreach (var slug in Model.RelatedSlugs)
+            {
+                var solution = SolutionCatalog.Find(slug);
+                var insight = InsightsCatalog.Find(slug);
+                if (solution is not null)
+                {
+                    <li><a href="@solution.Path">@solution.Label</a></li>
+                }
+                else if (insight is not null)
+                {
+                    <li><a href="@insight.Path">@insight.H1</a></li>
+                }
+            }
+        </ul>
+    </div>
+</section>
+
+<section class="section section--alt" aria-labelledby="article-cta-heading">
+    <div class="container">
+        <div class="cta-band">
+            <h2 id="article-cta-heading">Have a project like this?</h2>
+            <p>Tell us how the work runs today. You will get a written scope, a fixed price and a delivery plan before any code is written.</p>
+            <div class="hero-actions">
+                <a class="btn-primary-gold" href="/#contact">Get a free consultation</a>
+                <a class="btn-outline" href="tel:@SiteBusiness.PhoneE164">Call @SiteBusiness.PhoneDisplay</a>
+            </div>
+        </div>
+    </div>
+</section>

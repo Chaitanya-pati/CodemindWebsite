@@ -44,6 +44,31 @@ if (!app.Environment.IsDevelopment())
 
 app.UseStaticFiles();
 
+app.UseStatusCodePagesWithReExecute("/Home/Error", "?code={0}");
+
+// Canonical URLs: www to apex, and the duplicated home routes to "/".
+app.Use(async (context, next) =>
+{
+    var host = context.Request.Host.Host;
+    if (host.StartsWith("www.", StringComparison.OrdinalIgnoreCase))
+    {
+        context.Response.Redirect(
+            "https://codemindsoftware.com" + context.Request.Path + context.Request.QueryString,
+            permanent: true);
+        return;
+    }
+
+    var path = context.Request.Path.Value ?? "/";
+    if (string.Equals(path, "/home", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(path, "/home/index", StringComparison.OrdinalIgnoreCase))
+    {
+        context.Response.Redirect("/" + context.Request.QueryString, permanent: true);
+        return;
+    }
+
+    await next();
+});
+
 app.UseRouting();
 
 app.UseRateLimiter();

@@ -1,0 +1,170 @@
+@model Website.Seo.SolutionPage
+@using Website.Seo
+@{
+    Layout = "_InnerLayout";
+    ViewData["Title"] = Model.Title;
+    var related = SolutionCatalog.Related(Model).ToArray();
+}
+<div class="container">
+    <header class="page-hero">
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+            <ol>
+                <li><a href="/">Home</a></li>
+                <li aria-current="page">@Model.Label</li>
+            </ol>
+        </nav>
+        <span class="eyebrow">@Model.Eyebrow</span>
+        <h1>@Model.H1</h1>
+        <p class="lead">@Model.Summary</p>
+        <ul class="highlights">
+            @foreach (var highlight in Model.Highlights)
+            {
+                <li>@highlight</li>
+            }
+        </ul>
+        <div class="hero-actions">
+            <a class="btn-primary-gold" href="/#contact">Get a free consultation</a>
+            <a class="btn-outline" href="tel:@SiteBusiness.PhoneE164">Call @SiteBusiness.PhoneDisplay</a>
+        </div>
+    </header>
+</div>
+
+<section class="section section--alt" id="problems" aria-labelledby="problems-heading">
+    <div class="container">
+        <h2 class="section-heading" id="problems-heading">What usually goes wrong</h2>
+        <p class="section-intro">@Model.Problems</p>
+        <ul class="checklist">
+            @foreach (var item in Model.ProblemItems)
+            {
+                <li>@item</li>
+            }
+        </ul>
+    </div>
+</section>
+
+<section class="section" id="solution" aria-labelledby="solution-heading">
+    <div class="container">
+        <h2 class="section-heading" id="solution-heading">How we solve it</h2>
+        <p class="section-intro">@Model.Solutions</p>
+        <ul class="checklist">
+            @foreach (var item in Model.SolutionItems)
+            {
+                <li>@item</li>
+            }
+        </ul>
+    </div>
+</section>
+
+<section class="section section--alt" id="features" aria-labelledby="features-heading">
+    <div class="container">
+        <h2 class="section-heading" id="features-heading">What is included</h2>
+        <div class="cards">
+            @foreach (var feature in Model.Features)
+            {
+                <div class="card">
+                    <h3>@feature.Name</h3>
+                    <p>@feature.Detail</p>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<section class="section" id="technologies" aria-labelledby="technologies-heading">
+    <div class="container">
+        <h2 class="section-heading" id="technologies-heading">Technology we use</h2>
+        <p class="section-intro">Chosen for reliability and for people you can hire later, not for novelty.</p>
+        <ul class="chips">
+            @foreach (var technology in Model.Technologies)
+            {
+                <li class="chip">@technology</li>
+            }
+        </ul>
+    </div>
+</section>
+
+<section class="section section--alt" id="process" aria-labelledby="process-heading">
+    <div class="container">
+        <h2 class="section-heading" id="process-heading">How we work</h2>
+        <ol class="steps">
+            @foreach (var step in Model.Process)
+            {
+                <li>
+                    <h3>@step.Title</h3>
+                    <p>@step.Detail</p>
+                </li>
+            }
+        </ol>
+    </div>
+</section>
+
+<section class="section" id="benefits" aria-labelledby="benefits-heading">
+    <div class="container">
+        <h2 class="section-heading" id="benefits-heading">What changes for your business</h2>
+        <ul class="checklist">
+            @foreach (var benefit in Model.Benefits)
+            {
+                <li>@benefit</li>
+            }
+        </ul>
+    </div>
+</section>
+
+<section class="section section--alt" id="example" aria-labelledby="example-heading">
+    <div class="container">
+        <h2 class="section-heading" id="example-heading">A worked example</h2>
+        <p class="section-intro">Illustrations of the kind of work involved. They are scenarios we would scope with you, not delivered client projects.</p>
+        @foreach (var scenario in Model.Scenarios)
+        {
+            <div class="scenario">
+                <span class="scenario-label">Illustrative scenario</span>
+                <h3>@scenario.Title</h3>
+                <p>@scenario.Context</p>
+                <p>@scenario.Outcome</p>
+            </div>
+        }
+    </div>
+</section>
+
+<section class="section" id="faq" aria-labelledby="faq-heading">
+    <div class="container">
+        <h2 class="section-heading" id="faq-heading">Questions we get asked</h2>
+        <div class="faq-list">
+            @foreach (var faq in Model.Faqs)
+            {
+                <details>
+                    <summary>@faq.Question</summary>
+                    <p>@faq.Answer</p>
+                </details>
+            }
+        </div>
+    </div>
+</section>
+
+@if (related.Length > 0)
+{
+    <section class="section section--alt" id="related" aria-labelledby="related-heading">
+        <div class="container">
+            <h2 class="section-heading" id="related-heading">Related work</h2>
+            <ul class="related">
+                @foreach (var item in related)
+                {
+                    <li><a href="@item.Path">@item.Label</a></li>
+                }
+            </ul>
+        </div>
+    </section>
+}
+
+<section class="section" aria-labelledby="cta-heading">
+    <div class="container">
+        <div class="cta-band">
+            <h2 id="cta-heading">@Model.CtaHeading</h2>
+            <p>Tell us how the work runs today and we will tell you what a system would need to do, what it would cost and how long it takes. No obligation.</p>
+            <div class="hero-actions">
+                <a class="btn-primary-gold" href="/#contact">Start with a free consultation</a>
+                <a class="btn-outline" href="@SiteBusiness.WhatsAppLink" target="_blank" rel="noopener">WhatsApp us</a>
+            </div>
+        </div>
+    </div>
+</section>

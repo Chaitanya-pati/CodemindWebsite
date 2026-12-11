@@ -1,0 +1,46 @@
+@model IReadOnlyList<Website.Seo.InsightArticle>
+@{
+    Layout = "_InnerLayout";
+}
+<div class="container">
+    <header class="page-hero">
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+            <ol>
+                <li><a href="/">Home</a></li>
+                <li aria-current="page">Insights</li>
+            </ol>
+        </nav>
+        <h1>Insights on building software that gets used</h1>
+        <p class="lead">Notes from real projects and scoping conversations: how to pick a vendor, when a packaged ERP is the right call, and what actually fails when a business digitises billing, schools or plant monitoring. Written by the team, reviewed before publishing.</p>
+    </header>
+</div>
+
+<section class="section section--alt" aria-labelledby="posts-heading">
+    <div class="container">
+        <h2 class="section-heading" id="posts-heading">All articles</h2>
+        <ul class="post-list">
+            @foreach (var article in Model)
+            {
+                <li>
+                    <a href="@article.Path">
+                        <h3>@article.H1</h3>
+                        <p>@article.Summary</p>
+                        <span class="post-meta">@DateTime.Parse(article.Published).ToString("d MMMM yyyy") · @article.ReadMinutes minute read</span>
+                    </a>
+                </li>
+            }
+        </ul>
+    </div>
+</section>
+
+<section class="section" aria-labelledby="services-heading">
+    <div class="container">
+        <h2 class="section-heading" id="services-heading">Looking for a service instead?</h2>
+        <ul class="related">
+            @foreach (var service in Website.Seo.SolutionCatalog.Services)
+            {
+                <li><a href="@service.Path">@service.Label</a></li>
+            }
+        </ul>
+    </div>
+</section>

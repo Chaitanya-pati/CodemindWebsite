@@ -149,8 +149,28 @@ namespace Website.Controllers
         public IActionResult Privacy() => View();
 
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-        public IActionResult Error() =>
-            View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+        public IActionResult Error(int? code = null)
+        {
+            Response.StatusCode = code is >= 400 and <= 599 ? code.Value : 500;
+            var notFound = Response.StatusCode == StatusCodes.Status404NotFound;
+            ViewData["Seo"] = new Website.Seo.PageSeo
+            {
+                Title = notFound
+                    ? "Page Not Found | CodeMind Software Solutions"
+                    : "Something Went Wrong | CodeMind Software Solutions",
+                Description = notFound
+                    ? "The page you requested does not exist. Browse our software services, or contact CodeMind Software Solutions in Belagavi for help."
+                    : "Something went wrong while loading this page. Please try again, or contact CodeMind Software Solutions in Belagavi.",
+                Path = notFound ? "/404" : "/error",
+                Robots = "noindex, nofollow"
+            };
+            return View(new ErrorViewModel
+            {
+                RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier,
+                StatusCode = Response.StatusCode,
+                IsNotFound = notFound
+            });
+        }
     }
 
     public class ChatRequest

@@ -1,0 +1,60 @@
+@model Website.Seo.PageSeo
+@inject IConfiguration Configuration
+@{
+    var googleAnalyticsId = Configuration["GoogleAnalytics:MeasurementId"];
+    var searchConsoleToken = Configuration["SearchConsole:VerificationToken"];
+    var bingToken = Configuration["Bing:VerificationToken"];
+}
+<!-- ═══ Page metadata (single source: Website.Seo.PageSeo) ═════════════════ -->
+<title>@Model.Title</title>
+<meta name="description" content="@Model.Description">
+<meta name="robots" content="@Model.Robots">
+<link rel="canonical" href="@Model.CanonicalUrl">
+@if (!string.IsNullOrWhiteSpace(searchConsoleToken))
+{
+    <meta name="google-site-verification" content="@searchConsoleToken">
+}
+@if (!string.IsNullOrWhiteSpace(bingToken))
+{
+    <meta name="msvalidate.01" content="@bingToken">
+}
+
+<!-- ═══ Open Graph ══════════════════════════════════════════════════════════ -->
+<meta property="og:type" content="@Model.OpenGraphType">
+<meta property="og:site_name" content="@Website.Seo.SiteBusiness.Name">
+<meta property="og:locale" content="en_IN">
+<meta property="og:title" content="@Model.Title">
+<meta property="og:description" content="@Model.Description">
+<meta property="og:url" content="@Model.CanonicalUrl">
+<meta property="og:image" content="@Website.Seo.SiteBusiness.Absolute(Website.Seo.SiteBusiness.OgImagePath)">
+<meta property="og:image:width" content="@Website.Seo.SiteBusiness.OgImageWidth">
+<meta property="og:image:height" content="@Website.Seo.SiteBusiness.OgImageHeight">
+<meta property="og:image:alt" content="@Website.Seo.SiteBusiness.OgImageAlt">
+
+<!-- ═══ Twitter / X ═════════════════════════════════════════════════════════ -->
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="@Model.Title">
+<meta name="twitter:description" content="@Model.Description">
+<meta name="twitter:image" content="@Website.Seo.SiteBusiness.Absolute(Website.Seo.SiteBusiness.OgImagePath)">
+<meta name="twitter:image:alt" content="@Website.Seo.SiteBusiness.OgImageAlt">
+
+<!-- ═══ Local signals ══════════════════════════════════════════════════════ -->
+<meta name="geo.region" content="IN-KA">
+<meta name="geo.placename" content="Belagavi, Karnataka, India">
+<meta name="DC.coverage" content="Belagavi, Karnataka, India">
+<meta name="theme-color" content="#0B1020">
+
+<!-- ═══ Structured data ════════════════════════════════════════════════════ -->
+<script type="application/ld+json">
+@Html.Raw(Website.Seo.StructuredData.ForPage(Model))
+</script>
+@if (!string.IsNullOrWhiteSpace(googleAnalyticsId))
+{
+    <script async src="https://www.googletagmanager.com/gtag/js?id=@googleAnalyticsId"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        gtag('js', new Date());
+        gtag('config', '@googleAnalyticsId');
+    </script>
+}
