@@ -1344,6 +1344,7 @@
 
        
         .custom-toast {
+            display: none;
             min-width: 350px;
             background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
             border: none;
@@ -1404,6 +1405,11 @@
             top: 1.5rem;
             right: 1.5rem;
             z-index: 2000;
+            pointer-events: none;
+        }
+
+        .toast-container .custom-toast {
+            pointer-events: auto;
         }
 
         /* Success variant */
@@ -1545,6 +1551,7 @@
         }
 
         .custom-toast.show {
+            display: block;
             animation: slideInRight 0.4s cubic-bezier(0.16, 1, 0.3, 1);
         }
 

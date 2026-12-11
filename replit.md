@@ -61,20 +61,9 @@ wwwroot/
 - `Controllers/HomeController.cs` — Injects ChatbotService, async `/Home/Chat` POST endpoint
 - `Services/ChatbotService.cs` — AI chatbot service with comprehensive system prompt
 
-## Logistics landing page
-- Open at `/logistics-software` or `/logistics`; the page has its own Razor view, stylesheet, and JavaScript, and does not use the site's shared layout.
-- Demo requests are validated by `Controllers/LogisticsController.cs` and sent by email only; the application does not persist form details.
-- Set `Logistics:WhatsAppNumber` in `appsettings.json` to the WhatsApp number with country code and digits only; the current value is a placeholder.
-- Add `Analytics:Ga4MeasurementId` and/or `Analytics:MetaPixelId` to activate campaign tracking. The page emits `demo_request` after the team notification is sent and `whatsapp_click` when a WhatsApp link is used.
-- The logistics form sends a team notification and a customer acknowledgment through GoDaddy Titan SMTP, configured with `TitanMail:Username` and `TitanMail:Password` in `appsettings.json`.
-- The home-page contact form also sends a team notification and customer acknowledgment through Titan SMTP. The team email uses the customer's address as Reply-To. Successful team notifications continue to be saved in `wwwroot/contacts.json`.
-- Both contact forms use server-checked honeypot fields and per-IP limits of five submissions per ten minutes. A filled honeypot receives a generic success response and does not send email.
-- Both forms queue email notifications in a bounded in-memory background queue and return success immediately after queueing; the server sends the team notification and customer acknowledgment afterward. Queued messages can be lost if the application stops before delivery, and submissions are rejected if the queue is full.
-
-## Home-care software landing page
-- Open `/home-care-software` for the custom home-care and senior-care software landing page.
-- Product dashboards and mobile screens are explicitly illustrative concepts; they do not represent a live packaged product or real agency data.
-- Demo requests are validated, limited to five per IP every ten minutes, and queued for Titan Mail team notification and customer acknowledgment. Form details are not written to application storage.
-- Configure analytics through the existing `Analytics:Ga4MeasurementId` and `Analytics:MetaPixelId` settings. The page tracks CTA clicks, form open/submission, FAQ interaction and scroll depth when analytics are configured.
-- The page's SEO metadata, canonical URL, Service/Organization/FAQPage structured data and sitemap entry are maintained with the landing page.
+## Home-page contact form
+- The home-page contact form sends a team notification and a customer acknowledgment through GoDaddy Titan SMTP, configured with `TitanMail:Username` and `TitanMail:Password` in `appsettings.json`.
+- The team email uses the customer's address as Reply-To. Successful team notifications continue to be saved in `wwwroot/contacts.json`.
+- The form uses a server-checked honeypot field and a per-IP limit of five submissions per ten minutes. A filled honeypot receives a generic success response and does not send email.
+- The form queues email notifications in a bounded in-memory background queue and returns success immediately after queueing; the server sends the team notification and customer acknowledgment afterward. Queued messages can be lost if the application stops before delivery, and submissions are rejected if the queue is full.
 - Run locally with `dotnet run --urls http://0.0.0.0:5000`.
