@@ -1,23 +1,17 @@
 @{
-    var isLogisticsFooter = string.Equals(ViewData["SiteFooterMode"]?.ToString(), "logistics", StringComparison.OrdinalIgnoreCase);
-    var contactEmail = isLogisticsFooter
-        ? ViewData["ContactEmail"]?.ToString() ?? "contact@codemindsoftware.com"
-        : "contact@codemindsoftware.com";
-    var whatsAppNumber = isLogisticsFooter
-        ? System.Text.RegularExpressions.Regex.Replace(ViewData["WhatsAppNumber"]?.ToString() ?? "91XXXXXXXXXX", @"[^\d]", "")
-        : "918746084638";
+    const string contactEmail = "contact@codemindsoftware.com";
+    const string whatsAppNumber = "918746084638";
 }
 
 <footer class="contact-section" id="contact" role="contentinfo" aria-labelledby="contact-heading">
-    <h2 class="section-title" id="contact-heading"><span>@(isLogisticsFooter ? "See your workflow" : "Contact")</span>@(isLogisticsFooter ? " in action" : " Us")</h2>
+    <h2 class="section-title" id="contact-heading"><span>Contact</span> Our Software Development Team</h2>
     <p class="section-subtitle">
-        @(isLogisticsFooter
-            ? "Tell us how your logistics operation works. We’ll discuss how custom software could support your team."
-            : "Ready to transform your business? Get in touch with us today for a free consultation.")
+        Tell us what you need built, or ask for a free consultation and a written quotation.
+        We reply to enquiries from Belagavi and across India.
     </p>
     <div class="contact-container">
         <div class="contact-info">
-                <h3>@(isLogisticsFooter ? "Talk with our team" : "Get in Touch")</h3>
+                <h3>Get in Touch</h3>
             <address style="font-style:normal;">
                 <div class="contact-item">
                     <div class="contact-item-icon">
@@ -36,69 +30,50 @@
                     </div>
                     <p><a href="tel:+918746084638" style="color:inherit;text-decoration:none;">+91 8746084638</a></p>
                 </div>
+                <div class="contact-item">
+                    <div class="contact-item-icon">
+                        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                            <circle cx="12" cy="10" r="3" />
+                        </svg>
+                    </div>
+                    <p>
+                        @Website.Seo.SiteBusiness.Name<br />
+                        @Website.Seo.SiteBusiness.Street, @Website.Seo.SiteBusiness.City (@Website.Seo.SiteBusiness.CityAlias)<br />
+                        @Website.Seo.SiteBusiness.Region @Website.Seo.SiteBusiness.PostalCode, India
+                    </p>
+                </div>
                 <div class="bottom-icons">
                     <a href="https://wa.me/@whatsAppNumber" target="_blank" rel="noopener noreferrer" class="bottom-icon" aria-label="WhatsApp" style="background:#25D366;">
-                        <i class="fa-brands fa-whatsapp" style="color:#fff;font-size:1.2rem;"></i>
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="#fff" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22h.01c5.46 0 9.9-4.45 9.9-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2Zm0 18.15h-.01a8.2 8.2 0 0 1-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.19 8.19 0 0 1-1.26-4.38c0-4.54 3.7-8.23 8.25-8.23 2.2 0 4.27.86 5.83 2.42a8.19 8.19 0 0 1 2.41 5.82c0 4.54-3.7 8.23-8.24 8.23Zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.13-.16.24-.64.8-.78.97-.14.16-.29.18-.54.06-.25-.13-1.05-.39-2-1.23-.74-.66-1.24-1.47-1.38-1.72-.15-.25-.02-.38.11-.51.11-.11.25-.29.37-.43.12-.14.16-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.4-.42-.56-.43h-.47c-.16 0-.43.06-.66.31-.23.25-.87.85-.87 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.68-1.18.21-.58.21-1.07.14-1.18-.06-.1-.22-.17-.47-.29Z"/></svg>
                     </a>
                     <a href="tel:+918746084638" class="bottom-icon" aria-label="Call" style="background:#d4a017;">
-                        <i class="fa-solid fa-phone" style="color:#fff;font-size:1.2rem;"></i>
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="#fff" aria-hidden="true"><path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1C10.61 21 3 13.39 3 4c0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2Z"/></svg>
                     </a>
                     <a href="https://www.instagram.com/codemindsoftwaresolutions/" target="_blank" rel="noopener noreferrer" class="bottom-icon" aria-label="Instagram" style="background:#111; border:2px solid #f0b63a;">
-                        <i class="fa-brands fa-instagram" style="color:#f0b63a;font-size:1.2rem;"></i>
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#f0b63a" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="#f0b63a" stroke="none"/></svg>
                     </a>
                 </div>
             </address>
         </div>
 
-        @if (isLogisticsFooter)
-        {
-            <div class="lp-site-footer-form">
-                <h3>Book your personalized demo.</h3>
-                <p>Share a few details so we can focus the conversation on your operation.</p>
-                <form class="lp-form" id="logistics-lead-form" novalidate>
-                    <div class="lp-honeypot" aria-hidden="true"><label for="lp-website">Leave this field empty</label><input id="lp-website" type="text" name="Website" tabindex="-1" autocomplete="off"></div>
-                    <input type="hidden" name="UtmSource">
-                    <input type="hidden" name="UtmMedium">
-                    <input type="hidden" name="UtmCampaign">
-                    <input type="hidden" name="PageUrl">
-                    <div class="lp-form-grid">
-                        <div class="lp-field"><label for="lp-full-name">Name <span>*</span></label><input id="lp-full-name" name="FullName" type="text" autocomplete="name" maxlength="160" placeholder="Your name" required aria-describedby="error-FullName"><small class="lp-field-error" id="error-FullName" data-error-for="FullName" aria-live="polite"></small></div>
-                        <div class="lp-field"><label for="lp-email">Work email <span>*</span></label><input id="lp-email" name="Email" type="email" autocomplete="email" maxlength="254" placeholder="you@company.com" required aria-describedby="error-Email"><small class="lp-field-error" id="error-Email" data-error-for="Email" aria-live="polite"></small></div>
-                        <div class="lp-field"><label for="lp-company">Company <span>*</span></label><input id="lp-company" name="CompanyName" type="text" autocomplete="organization" maxlength="180" placeholder="Your company" required aria-describedby="error-CompanyName"><small class="lp-field-error" id="error-CompanyName" data-error-for="CompanyName" aria-live="polite"></small></div>
-                        <div class="lp-field"><label for="lp-job-title">Job title <span>*</span></label><input id="lp-job-title" name="JobTitle" type="text" autocomplete="organization-title" maxlength="120" placeholder="e.g., Operations Manager" required aria-describedby="error-JobTitle"><small class="lp-field-error" id="error-JobTitle" data-error-for="JobTitle" aria-live="polite"></small></div>
-                        <div class="lp-field"><label for="lp-country">Country <span>*</span></label><input id="lp-country" name="Country" type="text" autocomplete="country-name" maxlength="120" placeholder="Your country" required aria-describedby="error-Country"><small class="lp-field-error" id="error-Country" data-error-for="Country" aria-live="polite"></small></div>
-                        <div class="lp-field"><label for="lp-company-type">Business type <span>*</span></label><select id="lp-company-type" name="CompanyType" required aria-describedby="error-CompanyType"><option value="">Select business type</option><option>Freight Forwarder</option><option>3PL</option><option>Transport / Fleet</option><option>Cold Chain</option><option>Other</option></select><small class="lp-field-error" id="error-CompanyType" data-error-for="CompanyType" aria-live="polite"></small></div>
-                        <div class="lp-field lp-field--full"><label for="lp-challenge">Main challenge <span>*</span></label><select id="lp-challenge" name="Challenge" required aria-describedby="error-Challenge"><option value="">Choose your main challenge</option><option>Shipment tracking</option><option>Quotations</option><option>Documentation</option><option>Delivery management</option><option>Customer visibility</option><option>Reporting</option><option>Complete logistics platform</option><option>Other</option></select><small class="lp-field-error" id="error-Challenge" data-error-for="Challenge" aria-live="polite"></small></div>
-                        <div class="lp-field lp-field--full"><label for="lp-message">Additional message <span class="lp-optional">(optional)</span></label><textarea id="lp-message" name="Message" rows="3" maxlength="2000" placeholder="Anything else we should know before the conversation?"></textarea><small class="lp-field-error" id="error-Message" data-error-for="Message" aria-live="polite"></small></div>
-                    </div>
-                    <div class="lp-submit-row">
-                        <button class="lp-button lp-submit-button" type="submit">Book my personalized demo <span aria-hidden="true">→</span></button>
-                        <p>30-minute walkthrough · No obligation. Your information is sent by email and not stored on this site.</p>
-                    </div>
-                    <div class="lp-form-status" id="lp-form-status" role="status" aria-live="polite"></div>
-                </form>
-                <div class="lp-submit-toast" id="lp-submit-toast" role="status" aria-live="polite" aria-atomic="true"></div>
+        <div class="contact-form">
+            <div class="contact-honeypot" aria-hidden="true" style="position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden;">
+                <label for="contactWebsite">Leave this field empty</label>
+                <input id="contactWebsite" name="Website" type="text" tabindex="-1" autocomplete="off" />
             </div>
-        }
-        else
-        {
-            <div class="contact-form">
-                <div class="contact-honeypot" aria-hidden="true" style="position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden;">
-                    <label for="contactWebsite">Leave this field empty</label>
-                    <input id="contactWebsite" name="Website" type="text" tabindex="-1" autocomplete="off" />
-                </div>
-                <input id="contactName" class="form-control" placeholder="Your Name" maxlength="160" autocomplete="name" required />
-                <span id="valName" class="text-danger"></span>
-                <input id="contactEmail" class="form-control" type="email" placeholder="Your Email" maxlength="254" autocomplete="email" required />
-                <span id="valEmail" class="text-danger"></span>
-                <input id="contactPhone" class="form-control" type="tel" placeholder="Your Phone (Optional)" maxlength="32" autocomplete="tel" />
-                <span id="valPhone" class="text-danger"></span>
-                <textarea id="contactMessage" class="form-control" placeholder="Tell us about your project..." rows="4" maxlength="4000" required></textarea>
-                <span id="valMessage" class="text-danger"></span>
-                <button id="sendContactBtn" type="button">Send Message</button>
-                <div id="contactFormStatus" role="status" aria-live="polite"></div>
-            </div>
-        }
+            <input id="contactName" class="form-control" placeholder="Your Name" maxlength="160" autocomplete="name" required />
+            <span id="valName" class="text-danger"></span>
+            <input id="contactEmail" class="form-control" type="email" placeholder="Your Email" maxlength="254" autocomplete="email" required />
+            <span id="valEmail" class="text-danger"></span>
+            <input id="contactPhone" class="form-control" type="tel" placeholder="Your Phone (Optional)" maxlength="32" autocomplete="tel" />
+            <span id="valPhone" class="text-danger"></span>
+            <textarea id="contactMessage" class="form-control" placeholder="Tell us about your project..." rows="4" maxlength="4000" required></textarea>
+            <span id="valMessage" class="text-danger"></span>
+            <button id="sendContactBtn" type="button">Send Message</button>
+            <div id="contactFormStatus" role="status" aria-live="polite"></div>
+        </div>
     </div>
+    @await Html.PartialAsync("_SiteFooterLinks")
     @await Html.PartialAsync("_SiteFooterBottom")
 </footer>

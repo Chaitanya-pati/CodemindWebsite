@@ -1,0 +1,35 @@
+@{
+    var seo = ViewData["Seo"] as Website.Seo.PageSeo;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    @if (seo is not null)
+    {
+        @await Html.PartialAsync("_SeoHead", seo)
+    }
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500;600;700&display=swap">
+    </noscript>
+    <link rel="stylesheet" href="~/css/site-home.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/inner-page.css" asp-append-version="true">
+    <link rel="icon" href="~/favicon.ico">
+</head>
+<body class="inner-page">
+    <a class="skip-link" href="#main">Skip to content</a>
+    @await Html.PartialAsync("_SiteNavigation")
+    <main id="main">
+        @RenderBody()
+    </main>
+    @await Html.PartialAsync("_SiteContactFooter")
+    <script src="~/js/analytics-events.js" asp-append-version="true" defer></script>
+    <script src="~/js/nav-toggle.js" asp-append-version="true" defer></script>
+    <script src="~/js/contact-form.js" asp-append-version="true" defer></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

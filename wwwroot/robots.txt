@@ -8,3 +8,4 @@ Sitemap: https://codemindsoftware.com/sitemap.xml
 Disallow: /Home/Chat
 Disallow: /Home/Contact
 Disallow: /lib/
+Disallow: /api/
